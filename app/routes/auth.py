@@ -231,29 +231,46 @@ def forgot_password():
         return redirect(url_for('dashboard.dashboard'))
     if request.method == 'POST':
         _check_csrf()
-        form = ForgotPasswordForm(request.form)
-        if not form.validate():
-            for msg in form.error_messages:
-                flash(msg, 'danger')
-            return render_template('forgot_password.html')
-        username = form.data.get('username', '').strip()
-        email = form.data.get('email', '').strip()
         token_value = request.form.get('reset_token')
         if token_value:
             token = PasswordResetToken.query.filter_by(token_hash=_token_digest(token_value)).first()
-            if not token or not token.is_valid:
+            if not token or not token.is_valid or not token.user:
                 flash("This reset link is invalid or has expired.", "danger")
                 return render_template('forgot_password.html')
+            # The reset form does not need the original identity fields. Add
+            # them for the shared form validator so a link opened directly
+            # from email can reset the password with its hidden fields only.
+            reset_data = request.form.to_dict(flat=True)
+            reset_data.setdefault('username', token.user.username)
+            reset_data.setdefault('email', token.user.email or '')
+            form = ForgotPasswordForm(reset_data)
+            if not form.validate():
+                for msg in form.error_messages:
+                    flash(msg, 'danger')
+                return render_template('forgot_password.html', show_reset=True,
+                                       reset_token=token_value,
+                                       username=token.user.username,
+                                       email=token.user.email or '')
             new_password = form.data.get('new_password')
             if not new_password:
                 flash("Enter a new password.", "danger")
-                return render_template('forgot_password.html', show_reset=True, reset_token=token_value)
+                return render_template('forgot_password.html', show_reset=True,
+                                       reset_token=token_value,
+                                       username=token.user.username,
+                                       email=token.user.email or '')
             token.user.password_hash = generate_password_hash(new_password)
             token.used_at = datetime.utcnow()
             PasswordResetToken.query.filter_by(user_id=token.user_id, used_at=None).update({'used_at': datetime.utcnow()})
             db.session.commit()
             flash("Password successfully reset! You can now log in.", "success")
             return redirect(url_for('auth.login'))
+        form = ForgotPasswordForm(request.form)
+        if not form.validate():
+            for msg in form.error_messages:
+                flash(msg, 'danger')
+            return render_template('forgot_password.html')
+        username = form.data.get('username', '').strip()
+        email = form.data.get('email', '').strip().lower()
         user = User.query.filter(db.func.lower(User.username) == username.lower(), db.func.lower(User.email) == email).first()
         if user and user.email:
             raw_token = secrets.token_urlsafe(32)
@@ -280,8 +297,11 @@ def forgot_password():
     reset_token = request.args.get('token')
     if reset_token:
         token = PasswordResetToken.query.filter_by(token_hash=_token_digest(reset_token)).first()
-        if token and token.is_valid:
-            return render_template('forgot_password.html', show_reset=True, reset_token=reset_token)
+        if token and token.is_valid and token.user:
+            return render_template('forgot_password.html', show_reset=True,
+                                   reset_token=reset_token,
+                                   username=token.user.username,
+                                   email=token.user.email or '')
     return render_template('forgot_password.html')
 
 @auth_bp.route('/change-password', methods=['GET', 'POST'])
