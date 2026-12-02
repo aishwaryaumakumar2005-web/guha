@@ -263,7 +263,18 @@ def forgot_password():
             reset_url = url_for('auth.forgot_password', token=raw_token, _external=True)
             notifier = getattr(current_app, 'notifier', None)
             if notifier:
-                notifier._send_email(user.email, 'Reset your Guha Academy password', f'<p>Use this link within 30 minutes:</p><p><a href="{reset_url}">Reset password</a></p>')
+                try:
+                    notifier._send_email(
+                        user.email,
+                        'Reset your Guha Academy password',
+                        f'<p>Use this link within 30 minutes:</p><p><a href="{reset_url}">Reset password</a></p>',
+                    )
+                except Exception:
+                    # Password reset requests should remain usable even when
+                    # SMTP is unavailable or misconfigured. The token is
+                    # already persisted and the generic response avoids
+                    # leaking account or mail-server details.
+                    current_app.logger.exception('Password reset email failed')
         flash("If the account details match, a password-reset link has been sent.", "info")
         return redirect(url_for('auth.forgot_password'))
     reset_token = request.args.get('token')

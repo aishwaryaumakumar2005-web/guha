@@ -277,6 +277,15 @@ def create_app(config_object=None):
         except Exception as e:
             db.session.rollback()
             print(f"Notification table setup skipped: {e}", flush=True)
+        # Password reset tokens are also an additive feature. Ensure the
+        # table exists on deployments where AUTO_MIGRATE is disabled; the
+        # forgot-password page otherwise fails on its first token query.
+        try:
+            from .models import PasswordResetToken
+            PasswordResetToken.__table__.create(bind=db.engine, checkfirst=True)
+        except Exception as e:
+            db.session.rollback()
+            print(f"Password reset token table setup skipped: {e}", flush=True)
         # Payroll settings/records were introduced after some production
         # databases were created.  Ensure these additive tables exist even
         # when the broader AUTO_MIGRATE switch is disabled, so the payroll

@@ -19,9 +19,13 @@ class Notifier:
         def val(key):
             s = SystemSetting.query.filter_by(key=key).first()
             return s.value if s and s.value else ''
+        try:
+            smtp_port = int(val('SMTP_PORT') or 587)
+        except (TypeError, ValueError):
+            smtp_port = 587
         return {
             'smtp_server': val('SMTP_SERVER'),
-            'smtp_port': int(val('SMTP_PORT') or 587),
+            'smtp_port': smtp_port,
             'smtp_use_tls': val('SMTP_USE_TLS') != '0',
             'smtp_username': val('SMTP_USERNAME'),
             'smtp_password': val('SMTP_PASSWORD'),
