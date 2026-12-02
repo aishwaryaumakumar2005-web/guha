@@ -669,6 +669,7 @@
                                                     <option value="Admin" {% if u.role == 'Admin' %}selected{% endif %}>Admin</option>
                                                 </select>
                                                 <form action="{{ url_for('admin.admin_console') }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete user account: {{ u.username }}?')">
+                                                    <input type="hidden" name="admin_csrf_token" value="{{ admin_csrf_token }}">
                                                     <input type="hidden" name="action" value="delete_user">
                                                     <input type="hidden" name="user_id" value="{{ u.id }}">
                                                     <button type="submit" class="btn btn-danger btn-sm py-1 text-white fw-bold"><i class="bi bi-trash me-1"></i>Delete</button>

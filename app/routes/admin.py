@@ -8,7 +8,7 @@ from datetime import datetime, date, timezone, timedelta
 from flask import Blueprint, render_template, request, jsonify, redirect, url_for, flash, current_app, session, abort
 from flask_login import login_required, current_user
 from app.extensions import db
-from app.models import User, Course, Student, Tutor, Enquiry, FeeRecord, Attendance, SystemSetting, ExpenseCategory, Expense, Exam, ExamScore, ExamAssignment, AuditLog
+from app.models import User, Course, Student, Tutor, Enquiry, FeeRecord, Attendance, SystemSetting, ExpenseCategory, Expense, Exam, ExamScore, ExamAssignment, AuditLog, Task, OwnerFunding
 from app.helpers import admin_required, get_backup_dir
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -264,6 +264,26 @@ def admin_console():
                     # state instead of returning the normal redirect.
                     deleted_user_id = user_to_delete.id
                     deleted_username = user_to_delete.username
+
+                    # Preserve historical records while removing the login.
+                    # A few legacy foreign keys are non-nullable and do not
+                    # define ON DELETE behavior, so those records must be
+                    # reassigned before the account is deleted.
+                    Task.query.filter_by(assigned_by=deleted_user_id).update(
+                        {Task.assigned_by: current_user.id}, synchronize_session=False)
+                    ExamAssignment.query.filter_by(assigned_by=deleted_user_id).update(
+                        {ExamAssignment.assigned_by: current_user.id}, synchronize_session=False)
+                    for model, column in (
+                        (FeeRecord, FeeRecord.created_by),
+                        (Expense, Expense.created_by),
+                        (Expense, Expense.voided_by),
+                        (OwnerFunding, OwnerFunding.created_by),
+                        (OwnerFunding, OwnerFunding.voided_by),
+                        (Task, Task.verified_by),
+                        (Task, Task.archived_by),
+                    ):
+                        db.session.query(model).filter(column == deleted_user_id).update(
+                            {column: None}, synchronize_session=False)
                     db.session.delete(user_to_delete)
                     db.session.commit()
                     _audit_admin_action('DELETE', 'User', deleted_user_id, {'username': deleted_username})
