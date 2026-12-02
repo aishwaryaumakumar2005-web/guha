@@ -257,10 +257,17 @@ def admin_console():
                 if user_to_delete.id == current_user.id:
                     flash("You cannot delete your own account.", "danger")
                 else:
+                    # Capture audit fields before deleting and committing the
+                    # ORM instance. SQLAlchemy expires/de-attaches deleted
+                    # instances on commit, so reading these attributes after
+                    # the commit can raise and leave the form on its loading
+                    # state instead of returning the normal redirect.
+                    deleted_user_id = user_to_delete.id
+                    deleted_username = user_to_delete.username
                     db.session.delete(user_to_delete)
                     db.session.commit()
-                    _audit_admin_action('DELETE', 'User', user_to_delete.id, {'username': user_to_delete.username})
-                    flash(f"User account {user_to_delete.username} deleted.", "success")
+                    _audit_admin_action('DELETE', 'User', deleted_user_id, {'username': deleted_username})
+                    flash(f"User account {deleted_username} deleted.", "success")
             return redirect(url_for('admin.admin_console', _anchor='users'))
         elif action == 'save_org':
             # GST rates feed float() on every fee/GST page — reject garbage

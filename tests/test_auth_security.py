@@ -2,7 +2,7 @@ import hashlib
 from datetime import datetime, timedelta
 
 from app.extensions import db
-from app.models import User, PasswordResetToken
+from app.models import User, PasswordResetToken, Tutor
 from werkzeug.security import check_password_hash
 
 
@@ -30,6 +30,25 @@ def test_inactive_user_cannot_login(app, client):
         db.session.commit()
     response = client.post('/login', data={'username': 'staff', 'password': 'staff123'})
     assert response.status_code == 200
+
+
+def test_operation_user_can_login_when_linked_tutor_is_inactive(app, client):
+    with app.app_context():
+        operation = User.query.filter_by(username='operation').first()
+        db.session.add(Tutor(
+            name=operation.name,
+            email=operation.email,
+            phone='',
+            status='Inactive',
+        ))
+        db.session.commit()
+
+    response = client.post('/login', data={
+        'username': 'operation',
+        'password': 'operation123',
+    })
+
+    assert response.status_code == 302
 
 
 def test_five_failures_trigger_throttle(client):

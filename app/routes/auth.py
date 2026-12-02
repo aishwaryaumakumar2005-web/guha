@@ -153,9 +153,11 @@ def login():
                             db.session.rollback()
                         except Exception:
                             pass
-                    if user.role in ('Staff', 'Operation'):
-                        # "Inactive" used to be display-only: deactivated staff
-                        # kept full access. Gate login on the tutor record.
+                    if user.role == 'Staff':
+                        # Staff login is tied to the tutor roster status.
+                        # Operation accounts are administrative/operational
+                        # users and must not be blocked by a tutor record
+                        # that happens to share their email.
                         from sqlalchemy import inspect
                         tutor = None
                         if inspect(db.engine).has_table('tutor'):
