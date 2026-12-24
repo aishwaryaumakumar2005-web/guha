@@ -53,3 +53,7 @@ The main student, enquiry, tutor and expense ledgers use a responsive card layou
 ## Modern table appearance
 
 Core enquiry, tutor, expense and fee tables use a unified search, row-count, density and export toolbar, including when a list fits on one page. Primary row actions stay visible while secondary actions remain available in a menu. Long expense descriptions truncate with the full text available through the title attribute.
+
+## Laptop table fit
+
+On laptop-sized viewports, shared tables with up to eight columns fit the available content width. The fee billing and balance matrices keep their full values available in expandable row details while secondary columns collapse. Wider tables retain their scrollable layout where a fixed grid would make values hard to read.

@@ -965,6 +965,7 @@ function initializeTablePagination() {
         const tableKey = table.id || table.dataset.tableKey || ('table-' + tableIndex);
         table.dataset.tableKey = tableKey;
         if (headersForFeatures.length >= 5) table.classList.add('table-sticky-columns');
+        if (headersForFeatures.length <= 8 && table.dataset.horizontalScroll !== 'true') table.classList.add('table-fit');
         const savedDensity = localStorage.getItem('table-density-' + tableKey) || 'comfortable';
         table.classList.remove('table-density-compact', 'table-density-spacious');
         if (savedDensity !== 'comfortable') table.classList.add('table-density-' + savedDensity);

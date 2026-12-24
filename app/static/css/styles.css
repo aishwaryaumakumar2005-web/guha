@@ -3364,3 +3364,73 @@ body.theme-transitioning ::after {
 
 .table-action-portal-menu .dropdown-divider { border-color: rgba(255, 255, 255, .12) !important; }
 .table-action-menu .table-action-toggle { touch-action: manipulation; }
+
+/* Laptop fit: use available content width before allowing any table overflow. */
+@media (min-width: 768px) and (max-width: 1599.98px) {
+    .table-custom.table-fit {
+        width: 100%;
+        min-width: 0;
+        table-layout: fixed;
+    }
+
+    .table-custom.table-fit thead th,
+    .table-custom.table-fit tbody tr:not(.table-detail-row) td {
+        padding-right: .6rem;
+        padding-left: .6rem;
+        overflow-wrap: anywhere;
+    }
+
+    .table-custom.table-fit .table-primary-cell { min-width: 0; }
+    .table-custom.table-fit td.text-end,
+    .table-custom.table-fit .table-action-group { min-width: 0; }
+    .table-custom.table-fit .table-action-group { white-space: normal; }
+    .table-custom.table-fit .table-action-group > .d-flex { gap: .25rem !important; }
+    .table-custom.table-fit .table-action-group .btn { min-width: 32px; padding: .3rem .45rem; }
+    .table-custom.table-fit .table-cell-truncate { max-width: 100%; }
+
+    #studentsTable.table-fit th:nth-child(1) { width: 8%; }
+    #studentsTable.table-fit th:nth-child(2) { width: 24%; }
+    #studentsTable.table-fit th:nth-child(3) { width: 12%; }
+    #studentsTable.table-fit th:nth-child(4) { width: 17%; }
+    #studentsTable.table-fit th:nth-child(5) { width: 13%; }
+    #studentsTable.table-fit th:nth-child(6) { width: 12%; }
+    #studentsTable.table-fit th:nth-child(7) { width: 14%; }
+
+    .table-custom.table-fit.table-card-mobile:not(#studentsTable) th:nth-child(1) { width: 14%; }
+    .table-custom.table-fit.table-card-mobile:not(#studentsTable) th:last-child { width: 11%; }
+    .table-custom.table-fit.table-card-mobile:not(#studentsTable) td:first-child { overflow-wrap: anywhere; }
+
+    .table-custom.table-fit.table-fees-billing th:nth-child(1) { width: 22%; }
+    .table-custom.table-fit.table-fees-billing th:nth-child(2),
+    .table-custom.table-fit.table-fees-billing th:nth-child(3),
+    .table-custom.table-fit.table-fees-billing th:nth-child(7) { display: none; }
+    .table-custom.table-fit.table-fees-billing td:nth-child(2),
+    .table-custom.table-fit.table-fees-billing td:nth-child(3),
+    .table-custom.table-fit.table-fees-billing td:nth-child(7) { display: none; }
+    .table-custom.table-fit.table-fees-billing th:nth-child(4) { width: 9%; }
+    .table-custom.table-fit.table-fees-billing th:nth-child(5) { width: 16%; }
+    .table-custom.table-fit.table-fees-billing th:nth-child(6) { width: 14%; }
+    .table-custom.table-fit.table-fees-billing th:nth-child(8) { width: 16%; }
+    .table-custom.table-fit.table-fees-billing th:nth-child(9) { width: 13%; }
+    .table-custom.table-fit.table-fees-billing th:nth-child(10) { width: 10%; }
+
+    .table-custom.table-fit.table-fees-balances th:nth-child(3),
+    .table-custom.table-fit.table-fees-balances td:nth-child(3),
+    .table-custom.table-fit.table-fees-balances th:nth-child(7),
+    .table-custom.table-fit.table-fees-balances td:nth-child(7) { display: none; }
+    .table-custom.table-fit.table-fees-balances th:nth-child(1) { width: 23%; }
+    .table-custom.table-fit.table-fees-balances th:nth-child(2) { width: 14%; }
+    .table-custom.table-fit.table-fees-balances th:nth-child(4),
+    .table-custom.table-fit.table-fees-balances th:nth-child(5) { width: 14%; }
+    .table-custom.table-fit.table-fees-balances th:nth-child(6) { width: 16%; }
+    .table-custom.table-fit.table-fees-balances th:nth-child(8) { width: 11%; }
+    .table-custom.table-fit.table-fees-balances th:nth-child(9) { width: 8%; }
+    .table-custom.table-fit.table-fees-balances td:last-child .btn { padding-right: .35rem; padding-left: .35rem; }
+
+    .table-custom.table-fit.table-fee-history th:nth-child(1) { width: 25%; }
+    .table-custom.table-fit.table-fee-history th:nth-child(2) { width: 17%; }
+    .table-custom.table-fit.table-fee-history th:nth-child(3) { width: 16%; }
+    .table-custom.table-fit.table-fee-history th:nth-child(4) { width: 15%; }
+    .table-custom.table-fit.table-fee-history th:nth-child(5) { width: 13%; }
+    .table-custom.table-fit.table-fee-history th:nth-child(6) { width: 14%; }
+}

@@ -80,7 +80,7 @@ Bulk import student records from Excel files with AI-powered data validation, du
             <div><span class="students-summary-label">No enrollment</span><strong>{{ status_counts.get('No active enrollment', 0) }}</strong></div>
         </div>
         <div class="table-container">
-            <table id="studentsTable" class="table table-custom table-card-mobile sortable" data-page-size="20" data-server-search="true" data-server-pagination="true" data-export-url="{{ url_for('students.export_excel') }}{% if selected_course_id %}?course_id={{ selected_course_id }}{% endif %}">
+            <table id="studentsTable" class="table table-custom table-fit table-card-mobile sortable" data-page-size="20" data-server-search="true" data-server-pagination="true" data-export-url="{{ url_for('students.export_excel') }}{% if selected_course_id %}?course_id={{ selected_course_id }}{% endif %}">
                 <thead>
                     <tr>
                         <th>

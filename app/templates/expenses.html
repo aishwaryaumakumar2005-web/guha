@@ -112,7 +112,7 @@ Clear</a>
 Expense Records</h4>
         <p class="text-secondary small mb-3">Period: <strong style="color: #ffffff;">{{ period_label }}</strong> &middot; showing the latest {{ [expenses|length, list_limit]|min }} of {{ expenses_total }} records{% if expenses_total > list_limit %} — use the filters above to narrow{% endif %}.</p>
         <div class="table-container">
-            <table class="table table-custom table-card-mobile sortable" data-page-size="10" data-table-toolbar="true" data-numeric-columns="5" data-date-columns="0">
+            <table class="table table-custom table-fit table-card-mobile sortable" data-page-size="10" data-table-toolbar="true" data-numeric-columns="5" data-date-columns="0">
                 <thead>
                     <tr>
                         <th>
