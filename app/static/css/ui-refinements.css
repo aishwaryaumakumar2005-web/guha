@@ -194,3 +194,7 @@ body.dark-mode .modal-content {
 @media (prefers-reduced-motion: reduce) {
     .glass-card, .summary-card, .btn, .form-control, .form-select { transition-duration: .01ms !important; }
 }
+/* Preserve the established sidebar gradient across theme and stylesheet cascades. */
+body .sidebar-container {
+    background: linear-gradient(180deg, #131521 0%, #151828 50%, #1a1930 100%) !important;
+}
