@@ -18,7 +18,7 @@ Enroll Student            </button>
     </div>
     {% if not is_staff %}
     <!-- Course filter + search + export -->
-    <div class="students-filter-toolbar d-flex align-items-center gap-3 mb-3 flex-wrap">
+    <div class="students-filter-toolbar workflow-filter-panel d-flex align-items-center gap-3 mb-3 p-3 flex-wrap">
         <form method="GET" action="{{ url_for('students.list') }}" class="d-flex align-items-center gap-2 flex-wrap">
             <label for="course-filter" class="text-white small mb-0">Filter by Course:</label>
             <select id="course-filter" name="course_id" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()">

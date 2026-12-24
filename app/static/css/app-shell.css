@@ -416,3 +416,41 @@ body.sidebar-open {
         transition-duration: .01ms !important;
     }
 }
+/* Phase 3: workflow page consistency */
+.workflow-filter-panel {
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, .1));
+    border-radius: var(--radius-lg, 16px);
+    background: var(--surface-glass, rgba(20, 27, 43, .68));
+}
+
+.workflow-filter-panel .form-label {
+    color: var(--text-muted, rgba(255, 255, 255, .68)) !important;
+    font-weight: 600;
+}
+
+.workflow-filter-panel .form-control,
+.workflow-filter-panel .form-select {
+    min-height: 40px;
+}
+
+@media (max-width: 767.98px) {
+    .attendance-page-heading > .d-flex {
+        width: 100%;
+        align-items: stretch !important;
+    }
+
+    .attendance-page-heading > .d-flex > form {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        gap: .5rem;
+    }
+
+    .attendance-page-heading > .d-flex > form select {
+        flex: 1 1 9rem;
+        min-width: 0;
+    }
+
+    .attendance-page-heading .btn-group {
+        max-width: 100%;
+    }
+}

@@ -99,7 +99,7 @@
     </div>
 
     <!-- Date Range Filter -->
-    <form method="GET" action="{{ url_for('fees.list') }}" class="glass-card p-3 mb-4 d-flex flex-wrap gap-2 align-items-end">
+    <form method="GET" action="{{ url_for('fees.list') }}" class="workflow-filter-panel glass-card p-3 mb-4 d-flex flex-wrap gap-2 align-items-end">
         {% if selected_company_id %}<input type="hidden" name="company_id" value="{{ selected_company_id }}">{% endif %}
         <div>
             <label class="form-label small mb-1 text-white" for="fee-from">From</label>

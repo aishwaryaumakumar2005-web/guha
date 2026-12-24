@@ -1,6 +1,6 @@
 {% extends 'base.html' %}{% block title %}Enquiry Pipeline{% endblock %}{% block breadcrumb_items %}<li class="breadcrumb-item"><a href="{{ url_for('dashboard.dashboard') }}">Home</a></li><li class="breadcrumb-item active" aria-current="page">Enquiries</li>{% endblock %}{% block content %}<div class="container-fluid p-0">
     <!-- Header Row -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="app-page-heading d-flex justify-content-between align-items-center mb-4">
         <div>
             <h2 class="text-white fw-bold">
 Enquiry Pipeline</h2>
@@ -14,7 +14,7 @@ Track student leads, manage advisor outreach, and use AI to write responses.</p>
           </button>
         </div>
     </div>
-    <div class="glass-card p-3 mb-4">
+    <div class="workflow-filter-panel glass-card p-3 mb-4">
       <form method="GET" action="{{ url_for('enquiries.list') }}" class="row g-2 align-items-end">
         <div class="col-md-5"><label class="form-label small text-white mb-1" for="enquiry-search">Search leads</label><input id="enquiry-search" name="q" value="{{ q|default('') }}" class="form-control form-control-sm" placeholder="Name, email or phone"></div>
         <div class="col-md-3"><label class="form-label small text-white mb-1" for="enquiry-status">Status</label><select id="enquiry-status" name="status" class="form-select form-select-sm"><option value="">All statuses</option>{% for s in statuses|default([]) %}<option value="{{ s }}" {% if status_filter|default('') == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>

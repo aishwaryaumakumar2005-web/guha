@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% block title %}Attendance Console{% endblock %}{% block breadcrumb_items %}<li class="breadcrumb-item"><a href="{{ url_for('dashboard.dashboard') }}">Home</a></li><li class="breadcrumb-item active" aria-current="page">Attendance</li>{% endblock %}{% block content %}<div class="container-fluid p-0">
     <div id="att-sr-live" class="visually-hidden" role="status" aria-live="polite"></div>
     <!-- Header Row -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div class="app-page-heading attendance-page-heading d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
             <h2 class="text-white fw-bold">
 Attendance Console</h2>

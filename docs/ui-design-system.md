@@ -25,3 +25,7 @@ The foundation applies shared typography, control radii, focus treatment and cal
 - `app-breadcrumbs` keeps page context visible on narrow screens.
 - `app-page-heading`, `app-page-title`, `app-page-description` and `app-page-actions` standardize the heading row on the dashboard, students, fees and reports screens.
 - Sidebar accordion controls expose expanded state and keyboard activation; mobile menu and search buttons expose their state to assistive technology.
+
+## Phase 3 workflow pages
+
+The dashboard and high-use student, enquiry, attendance, fee and expense pages now share the app page heading pattern where needed. Student, enquiry, fee and expense filters use `workflow-filter-panel` for consistent surfaces, labels and control sizing. Attendance filter controls wrap on narrow screens. Existing route targets, query names, forms, modal triggers, table content and empty-state behavior are preserved.
