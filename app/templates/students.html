@@ -1,14 +1,14 @@
 {% extends 'base.html' %}{% block title %}Students Directory{% endblock %}{% block breadcrumb_items %}<li class="breadcrumb-item"><a href="{{ url_for('dashboard.dashboard') }}">Home</a></li><li class="breadcrumb-item active" aria-current="page">Students</li>{% endblock %}{% block content %}<div class="container-fluid p-0">
     <!-- Header Row -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="app-page-heading d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="text-white fw-bold">
+            <h2 class="app-page-title text-white fw-bold">
 {% if is_staff %}My Students{% else %}Students Directory{% endif %}</h2>
-            <p class="text-white mb-0" style="opacity: 0.85;">
+            <p class="app-page-description text-white mb-0" style="opacity: 0.85;">
 {% if is_staff %}View students enrolled in your courses.{% else %}Enroll new students, map syllabus programs, and print barcode ID cards.{% endif %}</p>
         </div>
         {% if not is_staff %}
-        <div class="d-flex gap-2">
+        <div class="app-page-actions d-flex gap-2">
             <button class="btn btn-premium" data-bs-toggle="modal" data-bs-target="#enrollStudentModal">
                 <i class="bi bi-person-plus-fill me-2">
 </i>

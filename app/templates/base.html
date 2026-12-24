@@ -17,6 +17,10 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}?v=107">
     <!-- Bento grid breakpoint fix -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/bento-v90.css') }}?v=103">
+    <!-- Shared design tokens and component foundation -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}?v=1">
+    <!-- Shared application shell -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app-shell.css') }}?v=1">
 
     <!-- CDNs for QR and Scanning -->
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -40,33 +44,33 @@
     </script>
     <!-- Mobile Top Bar -->
     <div class="mobile-topbar" id="mobileTopbar">
-        <button class="btn btn-link text-white p-0 me-2" id="sidebarToggle" type="button">
+        <button class="btn btn-link text-white p-0 me-2" id="sidebarToggle" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
             <i class="bi bi-list fs-3"></i>
         </button>
-        <span class="fw-bold" style="font-family: var(--font-heading);display:flex;align-items:center;gap:8px">
-            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="GUHA" class="brand-logo-img" style="height:44px;width:auto">
-            <span style="background:linear-gradient(90deg,#FFD700,#FFA500);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-size:1.1rem">GUHA</span>
-        </span>
+        <a class="mobile-brand" href="{{ url_for('dashboard.dashboard') }}" aria-label="GUHA dashboard">
+            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="" class="brand-logo-img">
+            <span>GUHA</span>
+        </a>
         <div class="ms-auto d-flex gap-2 align-items-center">
-            <button class="btn btn-link text-white p-0" id="mobileSearchToggle" type="button" aria-label="Open Global Search" title="Search" style="font-size: 1.2rem; text-decoration: none; line-height: 1;">
+            <button class="btn btn-link text-white p-0" id="mobileSearchToggle" type="button" aria-label="Open global search" aria-controls="mobileSearchBar" aria-expanded="false" title="Search">
                 <i class="bi bi-search"></i>
             </button>
-            <a href="#" id="darkModeToggleMobile" class="text-white theme-toggle-btn" title="Toggle Dark Mode" style="font-size: 1.2rem; text-decoration: none;">
+            <a href="#" id="darkModeToggleMobile" class="text-white theme-toggle-btn" aria-label="Toggle theme" title="Toggle theme">
                 <i class="bi bi-moon-fill"></i>
             </a>
-            <a href="/logged-out" onclick="window.location.href='/logged-out'; return false;" class="text-white logout-btn" title="Logout" style="font-size: 1.2rem; text-decoration: none;">
+            <a href="/logged-out" onclick="window.location.href='/logged-out'; return false;" class="text-white logout-btn" aria-label="Log out" title="Log out">
                 <i class="bi bi-box-arrow-right"></i>
             </a>
         </div>
     </div>
     <!-- Mobile Global Search Bar (toggled by topbar search icon) -->
-    <div class="mobile-search-bar d-lg-none" id="mobileSearchBar">
-        <div class="global-search-wrap" style="position:relative;width:100%;">
+    <div class="mobile-search-bar d-lg-none" id="mobileSearchBar" role="search" aria-label="Global search">
+        <div class="global-search-wrap" role="search" aria-label="Global search" style="position:relative;width:100%;">
             <div class="input-group input-group-sm gs-input-group">
                 <span class="input-group-text gs-input-prepend border-end-0">
                     <i class="bi bi-search"></i>
                 </span>
-                <input type="text" class="form-control border-start-0 gs-input" id="globalSearchMobile" placeholder="Search students, tutors, courses, enquiries..." autocomplete="off">
+                <input type="text" class="form-control border-start-0 gs-input" id="globalSearchMobile" aria-label="Global search" placeholder="Search students, tutors, courses, enquiries..." autocomplete="off" aria-controls="globalSearchMobileDropdown" aria-autocomplete="list">
             </div>
             <div id="globalSearchMobileDropdown" class="global-search-dropdown d-none"></div>
         </div>
@@ -78,19 +82,19 @@
         <div class="d-flex align-items-center justify-content-between mb-3 d-lg-none">
             <span class="fw-bold text-white" style="font-family: var(--font-heading);">
 Menu</span>
-            <button class="btn btn-link text-white p-0" id="sidebarClose" type="button">
+            <button class="btn btn-link text-white p-0" id="sidebarClose" type="button" aria-label="Close navigation">
                 <i class="bi bi-x-lg">
 </i>
             </button>
         </div>
-        <div class="brand-title">
-            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="GUHA INDIA" class="brand-logo-img" style="height:54px;width:auto">
-            <div>
-                <span style="background:linear-gradient(90deg,#FFD700,#FFA500);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-weight:800;font-size:1.2rem;white-space:nowrap">GUHA INDIA</span>
-                <div style="font-size:0.7rem;color:rgba(255,255,255,0.55);letter-spacing:0.06em;line-height:1.2;margin-top:-4px">Learn Today, Lead Tomorrow</div>
+        <div class="brand-title app-brand">
+            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="" class="brand-logo-img app-brand-logo">
+            <div class="app-brand-copy">
+                <span class="app-brand-name">GUHA INDIA</span>
+                <span class="app-brand-tagline">Learn Today, Lead Tomorrow</span>
             </div>
         </div>
-        <nav class="sidebar-nav">
+        <nav class="sidebar-nav" aria-label="Primary navigation">
             <!-- Dashboard — always visible -->
             <a href="{{ url_for('dashboard.dashboard') }}" class="nav-item-link {% if request.path == '/' %}active{% endif %}">
                 <span class="nav-icon">
@@ -455,9 +459,9 @@ My Leaves</span>
     <!-- Main Content Panel -->
     <div id="main-content">
         <div class="main-content">
-            <div class="d-none d-lg-flex justify-content-between align-items-center mb-3" style="position: sticky; top: 0; z-index: 999;">
+            <header class="app-shell-topbar d-none d-lg-flex justify-content-between align-items-center mb-3">
                 <!-- Global Search -->
-                <div class="global-search-wrap" style="position:relative;width:360px;">
+                <div class="global-search-wrap app-global-search" role="search" aria-label="Global search">
                     <div class="gs-label"><i class="bi bi-search"></i> Global Search</div>
                     <div class="input-group input-group-sm gs-input-group">
                         <span class="input-group-text gs-input-prepend border-end-0">
@@ -467,11 +471,11 @@ My Leaves</span>
                     </div>
                     <div id="globalSearchDropdown" class="global-search-dropdown d-none" role="listbox" aria-label="Search results"></div>
                 </div>
-                <span class="text-white small me-3">
-                    <i class="bi bi-person-circle me-1"></i>
-                    {{ current_user.name }} ({{ current_user.role }})
-                </span>
-            </div>
+                <div class="app-user-chip" aria-label="Signed in as {{ current_user.name }}, {{ current_user.role }}">
+                    <span class="app-user-chip-icon" aria-hidden="true"><i class="bi bi-person-fill"></i></span>
+                    <span class="app-user-chip-copy"><strong>{{ current_user.name }}</strong><small>{{ current_user.role }}</small></span>
+                </div>
+            </header>
             <!-- Flash Alert Messages Block -->
             {% with messages = get_flashed_messages(with_categories=true) %}
                 {% if messages %}
@@ -487,7 +491,7 @@ My Leaves</span>
                 {% endif %}
             {% endwith %}
             <!-- Breadcrumb -->
-            {% block breadcrumb %}<nav aria-label="breadcrumb" class="mt-2 mb-3 d-none d-md-block">
+            {% block breadcrumb %}<nav aria-label="Breadcrumb" class="app-breadcrumbs mt-2 mb-3">
                 <ol class="breadcrumb mb-0">
                     {% block breadcrumb_items %}<li class="breadcrumb-item active text-white-50" aria-current="page">Home</li>{% endblock %}
                 </ol>
@@ -505,7 +509,7 @@ My Leaves</span>
         <a href="{{ url_for('students.list') }}" class="{% if request.path.startswith('/students') %}active{% endif %}"><i class="bi bi-people-fill"></i><span>Students</span></a>
         <a href="{{ url_for('tasks.list_tasks') }}" class="{% if request.path.startswith('/tasks') %}active{% endif %}"><i class="bi bi-check2-square"></i><span>Tasks</span></a>
         <a href="{{ url_for('attendance.attendance') }}" class="{% if request.path == '/attendance' %}active{% endif %}"><i class="bi bi-calendar2-check-fill"></i><span>Attendance</span></a>
-        <button type="button" id="mobileBottomMenu" aria-label="Open menu"><i class="bi bi-list"></i><span>Menu</span></button>
+        <button type="button" id="mobileBottomMenu" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><i class="bi bi-list"></i><span>Menu</span></button>
     </nav>{% endif %}
     <!-- GLOBAL PRINTABLE ID CARD MODAL -->
     <div class="modal fade" id="idCardModal" tabindex="-1" aria-labelledby="idCardModalLabel" aria-hidden="true">
@@ -600,8 +604,14 @@ Print/Download ID Card                    </button>
         var sbToggle = document.getElementById('sidebarToggle');
         var sbClose = document.getElementById('sidebarClose');
         var overlay = document.getElementById('sidebarOverlay');
-        function openSidebar() { document.body.classList.add('sidebar-open'); }
-        function closeSidebar() { document.body.classList.remove('sidebar-open'); }
+        function setSidebarOpen(isOpen) {
+            document.body.classList.toggle('sidebar-open', isOpen);
+            [sbToggle, mobileBottomMenu].forEach(function(button) {
+                if (button) button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            });
+        }
+        function openSidebar() { setSidebarOpen(true); }
+        function closeSidebar() { setSidebarOpen(false); }
         if (sbToggle) sbToggle.addEventListener('click', openSidebar);
         var mobileBottomMenu = document.getElementById('mobileBottomMenu');
         if (mobileBottomMenu) mobileBottomMenu.addEventListener('click', openSidebar);
@@ -617,8 +627,9 @@ Print/Download ID Card                    </button>
         var mobileSearchBar = document.getElementById('mobileSearchBar');
         if (mobileSearchToggle && mobileSearchBar) {
             mobileSearchToggle.addEventListener('click', function() {
-                var hidden = mobileSearchBar.style.display === 'none';
+                var hidden = window.getComputedStyle(mobileSearchBar).display === 'none';
                 mobileSearchBar.style.display = hidden ? 'block' : 'none';
+                mobileSearchToggle.setAttribute('aria-expanded', hidden ? 'true' : 'false');
                 if (hidden) {
                     var mInput = document.getElementById('globalSearchMobile');
                     if (mInput) setTimeout(function() { mInput.focus(); }, 60);
@@ -630,20 +641,34 @@ Print/Download ID Card                    </button>
                 e.preventDefault();
                 var search = document.getElementById(window.innerWidth < 992 ? 'globalSearchMobile' : 'globalSearch');
                 if (search) {
-                    if (search.id === 'globalSearchMobile' && mobileSearchBar) mobileSearchBar.style.display = 'block';
+                    if (search.id === 'globalSearchMobile' && mobileSearchBar) {
+                        mobileSearchBar.style.display = 'block';
+                        if (mobileSearchToggle) mobileSearchToggle.setAttribute('aria-expanded', 'true');
+                    }
                     search.focus();
                 }
             }
         });
         function initAccordion() {
-            document.querySelectorAll('.accord-trigger').forEach(function(tr) {
+            document.querySelectorAll('.accord-trigger').forEach(function(tr, index) {
                 var body = tr.nextElementSibling;
                 if (!body || !body.classList.contains('accord-body')) return;
+                tr.setAttribute('role', 'button');
+                tr.setAttribute('tabindex', '0');
+                if (!body.id) body.id = 'sidebar-group-' + (index + 1);
+                tr.setAttribute('aria-controls', body.id);
+                tr.setAttribute('aria-expanded', body.classList.contains('open') ? 'true' : 'false');
                 // HTMX can cause this initializer to run more than once. Keep
                 // one click handler per trigger or a single click can toggle
                 // the section open and closed immediately.
                 if (tr.getAttribute('data-accordion-bound') === '1') return;
                 tr.setAttribute('data-accordion-bound', '1');
+                tr.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        tr.click();
+                    }
+                });
                 if (body.classList.contains('open')) {
                     body.style.maxHeight = body.scrollHeight + 'px';
                 }
@@ -661,17 +686,20 @@ Print/Download ID Card                    </button>
                             ob.classList.remove('open');
                             ob.style.maxHeight = '0';
                             o.classList.remove('expanded');
+                            o.setAttribute('aria-expanded', 'false');
                         }
                     });
                     if (isOpen) {
                         b.classList.remove('open');
                         this.classList.remove('expanded');
+                        this.setAttribute('aria-expanded', 'false');
                         b.style.maxHeight = b.scrollHeight + 'px';
                         b.style.maxHeight = '0';
                         setTimeout(function() { tr.removeAttribute('data-accordion-busy'); }, 380);
                     } else {
                         b.classList.add('open');
                         this.classList.add('expanded');
+                        this.setAttribute('aria-expanded', 'true');
                         b.style.maxHeight = b.scrollHeight + 'px';
                         // Settle to 'none' once the transition ends, with a timeout fallback
                         // so the section can never be left stuck on the user's browser.
@@ -715,6 +743,7 @@ Print/Download ID Card                    </button>
                 var shouldExpand = expanded.indexOf(path) !== -1;
                 el.classList.toggle('expanded', shouldExpand);
                 el.nextElementSibling.classList.toggle('open', shouldExpand);
+                el.setAttribute('aria-expanded', shouldExpand ? 'true' : 'false');
                 el.nextElementSibling.style.maxHeight = shouldExpand ? 'none' : '0';
             });
         }
@@ -723,7 +752,7 @@ Print/Download ID Card                    </button>
             updateSidebarActive();
         });
         function resetSidebarState() {
-            document.body.classList.remove('sidebar-open');
+            setSidebarOpen(false);
             document.querySelectorAll('.accord-trigger').forEach(function(tr) {
                 tr.removeAttribute('data-accordion-busy');
             });
@@ -751,7 +780,7 @@ Print/Download ID Card                    </button>
         // Guard: if the overlay is stuck but the sidebar class vanished, or vice-versa
         document.addEventListener('click', function(e) {
             if (window.innerWidth < 992 && !e.target.closest('#sidebar') && !e.target.closest('#sidebarToggle') && document.body.classList.contains('sidebar-open')) {
-                document.body.classList.remove('sidebar-open');
+                closeSidebar();
             }
         });
         // Watchdog: never let a stale modal / htmx request freeze the whole page.

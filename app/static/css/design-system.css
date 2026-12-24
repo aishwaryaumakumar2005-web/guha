@@ -1,0 +1,127 @@
+/* Shared visual foundation. Keep legacy variables available while templates
+   gradually move to the stable --ui-* tokens below. */
+:root {
+    --ui-color-canvas: var(--bg-primary, #11131c);
+    --ui-color-surface: var(--bg-card, #1a1e2b);
+    --ui-color-surface-raised: var(--bg-hover, #252b3b);
+    --ui-color-brand: var(--accent-azure, #1b6ef3);
+    --ui-color-brand-strong: #1557c0;
+    --ui-color-brand-warm: #f5b942;
+    --ui-color-success: var(--accent-emerald, #20a96b);
+    --ui-color-warning: var(--accent-amber, #e99a22);
+    --ui-color-danger: var(--accent-rose, #e45c6a);
+    --ui-color-info: var(--accent-cyan, #22b6d1);
+    --ui-color-text: var(--text-primary, #f8fafc);
+    --ui-color-text-secondary: var(--text-secondary, #cbd5e1);
+    --ui-color-text-muted: var(--text-muted, #94a3b8);
+    --ui-color-border: var(--border-color, rgba(148, 163, 184, .2));
+    --ui-color-border-subtle: rgba(148, 163, 184, .16);
+    --ui-color-focus: var(--border-focus, #3b82f6);
+
+    --ui-space-1: .25rem;
+    --ui-space-2: .5rem;
+    --ui-space-3: .75rem;
+    --ui-space-4: 1rem;
+    --ui-space-5: 1.25rem;
+    --ui-space-6: 1.5rem;
+    --ui-space-8: 2rem;
+    --ui-space-10: 2.5rem;
+
+    --ui-radius-sm: .375rem;
+    --ui-radius-control: .625rem;
+    --ui-radius-card: 1rem;
+    --ui-radius-panel: 1.25rem;
+    --ui-radius-pill: 999px;
+
+    --ui-shadow-card: 0 4px 18px rgba(2, 8, 23, .16);
+    --ui-shadow-card-hover: 0 8px 24px rgba(2, 8, 23, .2);
+    --ui-shadow-focus: 0 0 0 .2rem rgba(59, 130, 246, .2);
+
+    --ui-font-body: var(--font-main, Inter, system-ui, sans-serif);
+    --ui-font-heading: var(--font-heading, Inter, system-ui, sans-serif);
+    --ui-motion-fast: 140ms ease;
+    --ui-motion-standard: 180ms ease;
+}
+
+/* Common components now consume the same tokens. Layout and component
+   structure remain owned by the existing templates and Bootstrap classes. */
+body {
+    color: var(--ui-color-text);
+    font-family: var(--ui-font-body);
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: var(--ui-font-heading);
+}
+
+.btn {
+    border-radius: var(--ui-radius-control);
+    font-weight: 600;
+    transition: color var(--ui-motion-fast),
+        background-color var(--ui-motion-fast),
+        border-color var(--ui-motion-fast),
+        box-shadow var(--ui-motion-fast);
+}
+
+.form-control,
+.form-select {
+    border-color: var(--ui-color-border);
+    border-radius: var(--ui-radius-control);
+    transition: border-color var(--ui-motion-fast), box-shadow var(--ui-motion-fast);
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--ui-color-focus);
+    box-shadow: var(--ui-shadow-focus);
+}
+
+.glass-card,
+.summary-card {
+    border-radius: var(--ui-radius-card);
+    transition: transform var(--ui-motion-standard),
+        box-shadow var(--ui-motion-standard),
+        border-color var(--ui-motion-standard);
+}
+
+.glass-card {
+    box-shadow: var(--ui-shadow-card);
+}
+
+.glass-card:hover,
+.summary-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--ui-shadow-card-hover);
+}
+
+.modal-content,
+.dropdown-menu,
+.alert {
+    border-radius: var(--ui-radius-card);
+}
+
+.modal-content {
+    border-color: var(--ui-color-border);
+}
+
+.table-custom th {
+    color: var(--ui-color-text-secondary);
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+}
+
+:focus-visible {
+    outline-color: var(--ui-color-focus) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn,
+    .form-control,
+    .form-select,
+    .glass-card,
+    .summary-card {
+        transition-duration: .01ms !important;
+    }
+}

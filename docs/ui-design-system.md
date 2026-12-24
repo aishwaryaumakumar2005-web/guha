@@ -1,0 +1,27 @@
+# UI design system
+
+Phase 1 introduces a shared CSS foundation for the existing Flask/Jinja UI. It is a compatibility layer: existing template classes and legacy CSS variables continue to work while later phases adopt the `--ui-*` tokens.
+
+## Token groups
+
+- `--ui-color-*`: brand, surface, text, border and status colors.
+- `--ui-space-*`: the spacing scale from 4px through 40px.
+- `--ui-radius-*`: shared control, card, panel and pill radii.
+- `--ui-shadow-*`: restrained card and focus shadows.
+- `--ui-font-*` and `--ui-motion-*`: shared type and interaction timing.
+
+## Usage
+
+Use the shared token in new or edited UI rules instead of adding another one-off literal. Existing page-specific styling remains in place for now; migrate it as each page is modernized in later phases. Keep legacy `--bg-*`, `--accent-*`, `--text-*` and `--font-*` variables until the template migration is complete.
+
+## Phase 1 scope
+
+The foundation applies shared typography, control radii, focus treatment and calmer card motion/shadows. It does not change routes, forms, JavaScript behavior, permissions or database code.
+
+## Phase 2 shell classes
+
+- `app-shell-topbar`, `app-global-search` and `app-user-chip` define the desktop utility bar.
+- `app-brand` and `mobile-brand` define the desktop and mobile brand treatments.
+- `app-breadcrumbs` keeps page context visible on narrow screens.
+- `app-page-heading`, `app-page-title`, `app-page-description` and `app-page-actions` standardize the heading row on the dashboard, students, fees and reports screens.
+- Sidebar accordion controls expose expanded state and keyboard activation; mobile menu and search buttons expose their state to assistive technology.
