@@ -523,3 +523,47 @@ body.sidebar-open {
 .admin-tab-strip .nav-link {
     white-space: nowrap;
 }
+
+.app-error-state {
+    width: min(42rem, 100%);
+    margin-top: clamp(1.5rem, 8vh, 5rem);
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, .12));
+}
+
+.app-error-state .display-1 {
+    display: inline-block;
+    margin-bottom: .5rem;
+}
+
+.app-error-state p {
+    max-width: 34rem;
+    margin-right: auto;
+    margin-left: auto;
+}
+
+/* Phase 7: final accessibility and responsive polish */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 3px solid var(--ui-color-focus, #69a1ff) !important;
+    outline-offset: 3px;
+}
+
+.table-container,
+.table-responsive {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-inline: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html:focus-within {
+        scroll-behavior: auto !important;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+    }
+}

@@ -5,3 +5,28 @@ body.auth-page{background:linear-gradient(135deg,var(--auth-bg),#171b2d);min-hei
 .auth-card button[type=submit]{width:100%;padding:12px;margin-top:22px;border:0;border-radius:10px;background:linear-gradient(135deg,var(--auth-accent),#1545b2);color:#fff;font-weight:700;cursor:pointer}.auth-card button[type=submit]:hover{filter:brightness(1.12)}.auth-card button[type=submit]:focus-visible,.auth-card a:focus-visible{outline:3px solid var(--auth-focus);outline-offset:3px}
 .auth-links{text-align:center;margin-top:20px;color:var(--auth-muted);font-size:.88rem}.auth-links a{color:#69a1ff;font-weight:700;text-decoration:none}.auth-message{padding:12px 14px;border-radius:9px;margin-bottom:14px;background:#fff;color:#8b0000;font-size:.88rem}.auth-help{color:var(--auth-muted);font-size:.8rem;margin-top:6px}.password-toggle{background:transparent;border:0;color:#aeb5c4;cursor:pointer}
 @media(max-width:576px){body.auth-page{align-items:flex-start;padding:40px 12px}.auth-card{padding:28px 20px;border-radius:18px}}
+
+/* Phase 6: authentication and recovery states */
+.login-body .login-card {
+    border-color: rgba(255, 255, 255, .12);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, .38);
+}
+
+.login-body .login-card .form-control,
+.login-body .login-card input:not([type="checkbox"]),
+.auth-card input:not([type="checkbox"]) {
+    min-height: 44px;
+}
+
+.login-body .login-card input:focus-visible,
+.login-body .login-card button:focus-visible,
+.auth-card input:focus-visible {
+    outline: 3px solid rgba(105, 161, 255, .45);
+    outline-offset: 2px;
+}
+
+.login-body .login-card a:focus-visible {
+    outline: 3px solid rgba(105, 161, 255, .65);
+    outline-offset: 3px;
+    border-radius: 4px;
+}

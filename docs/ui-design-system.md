@@ -37,3 +37,11 @@ Reports use the shared filter panel styling for period and company controls. The
 ## Phase 5 secondary workflows and administration
 
 Courses, tutors, tasks, exams, the admin console, audit log and Google sync now use the shared responsive page heading. Course, task, exam and audit filters use the shared filter panel. Admin tabs scroll horizontally on narrow screens so all sections remain reachable. Existing role checks, route targets, form fields, task actions, exam scoring and admin controls are unchanged.
+
+## Phase 6 authentication and recovery
+
+Authentication screens retain their existing CSRF fields, endpoints, validation attributes and password visibility behavior. Shared styles improve input sizing and visible keyboard focus. The 403, 404 and 500 pages use a centered recovery panel while preserving their existing dashboard return link.
+
+## Phase 7 final polish
+
+The final shared pass strengthens keyboard focus visibility, improves touch scrolling for wide tables, and honors reduced-motion preferences across animated components. The modernization phases remain presentation-layer changes; application routes, database schema and stored records are outside this UI work.
