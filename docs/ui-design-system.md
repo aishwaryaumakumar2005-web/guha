@@ -57,3 +57,6 @@ Core enquiry, tutor, expense and fee tables use a unified search, row-count, den
 ## Laptop table fit
 
 On laptop-sized viewports, shared tables with up to eight columns fit the available content width. The fee billing and balance matrices keep their full values available in expandable row details while secondary columns collapse. Wider tables retain their scrollable layout where a fixed grid would make values hard to read.
+## Shared visual refinements
+
+The shared visual refinement layer reduces strong card glow and movement, aligns heading, form and modal spacing, and keeps component contrast coherent in both saved theme states. Responsive adjustments preserve larger touch targets on mobile.
