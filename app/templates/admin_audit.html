@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block title %}Audit Log{% endblock %}{% block breadcrumb_items %}<li class="breadcrumb-item"><a href="{{ url_for('dashboard.dashboard') }}">Home</a></li><li class="breadcrumb-item"><a href="{{ url_for('admin.admin_console') }}">Admin</a></li><li class="breadcrumb-item active" aria-current="page">Audit Log</li>{% endblock %}{% block content %}<div class="container-fluid p-0">
-  <div class="d-flex justify-content-between align-items-center mb-4">
+  <div class="app-page-heading d-flex justify-content-between align-items-center mb-4">
     <div>
       <h2 class="text-white fw-bold"><i class="bi bi-journal-text me-2"></i>Audit Log</h2>
       <p class="text-white mb-0">All create, update, and delete operations recorded with timestamps and user information.</p>
@@ -10,7 +10,7 @@
     </div>
   </div>
 
-  <div class="glass-card p-3 mb-4">
+  <div class="workflow-filter-panel glass-card p-3 mb-4">
     <form method="GET" class="row g-2 align-items-end">
       <div class="col-md-4">
         <label class="small text-white-50 mb-1">Entity Type</label>

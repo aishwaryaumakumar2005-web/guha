@@ -12,7 +12,7 @@
 <div class="container-fluid p-0">
     {% if section == 'student_list' %}
     <!-- ===== STUDENT EXAM LIST ===== -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="app-page-heading d-flex justify-content-between align-items-center mb-4">
         <div>
             <h2 class="text-white fw-bold"><i class="bi bi-pencil-square me-2"></i>My Exams</h2>
             <p class="text-white mb-0">Assigned MCQ exams.</p>
@@ -61,7 +61,7 @@
 
     {% elif section == 'scores' %}
     <!-- ===== SCORE ENTRY SECTION ===== -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="app-page-heading d-flex justify-content-between align-items-center mb-4">
         <div>
             <h2 class="text-white fw-bold"><i class="bi bi-pencil-square me-2"></i>{{ exam.title }}</h2>
             <p class="text-white mb-0">{{ exam.course.name }} ({{ exam.course.code }}) &middot; {{ exam.exam_date.strftime('%d %b %Y') }} &middot; Max: {{ exam.max_marks|round(0) }} &middot; Pass: {{ exam.passing_marks|round(0) }}</p>
@@ -161,7 +161,7 @@
 
     {% else %}
     <!-- ===== EXAM LIST SECTION ===== -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="app-page-heading d-flex justify-content-between align-items-center mb-4">
         <div>
             <h2 class="text-white fw-bold"><i class="bi bi-pencil-square me-2"></i>Exam Management</h2>
             <p class="text-white mb-0">Create tests per course, record scores, and generate performance reports.</p>
@@ -174,7 +174,7 @@
     </div>
 
     <!-- Filters -->
-    <div class="glass-card p-3 mb-4">
+    <div class="workflow-filter-panel glass-card p-3 mb-4">
         <form method="GET" class="row g-2 align-items-end">
             <div class="col-md-3">
                 <label for="fltCourse" class="form-label text-white small">Course</label>

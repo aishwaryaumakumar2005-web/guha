@@ -1,6 +1,6 @@
 {% extends 'base.html' %}{% block title %}Admin Console{% endblock %}{% block breadcrumb_items %}<li class="breadcrumb-item"><a href="{{ url_for('dashboard.dashboard') }}">Home</a></li><li class="breadcrumb-item active" aria-current="page">Admin Console</li>{% endblock %}{% block content %}<div class="container-fluid p-0">
     <!-- Header Row -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="app-page-heading d-flex justify-content-between align-items-center mb-4">
         <div>
             <h2 class="text-white fw-bold">Admin Console</h2>
             <p class="text-white mb-0">Control global settings, manage database tables, and configure neural API integrations.</p>
@@ -11,7 +11,7 @@
     </div>
 
     <!-- Tab Navigation -->
-    <ul class="nav nav-tabs admin-tabs mb-4" id="adminTabs" role="tablist">
+    <ul class="nav nav-tabs admin-tabs admin-tab-strip mb-4" id="adminTabs" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link active" id="ai-tab" data-bs-toggle="tab" data-bs-target="#ai" type="button" role="tab">
                 <i class="bi bi-cpu-fill"></i> AI & Integrations

@@ -80,7 +80,7 @@
     </div>
     {% endif %}
     <!-- Date Filter Bar -->
-    <div class="glass-card p-3 mb-4">
+    <div class="reports-filter-panel workflow-filter-panel glass-card p-3 mb-4">
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
             <span class="small text-secondary me-1">Quick:</span>
             {% set quick_chips = [('today','Today'),('this_week','This Week'),('this_month','This Month'),('last_month','Last Month'),('this_quarter','This Quarter'),('ytd','YTD'),('all','All Time')] %}
@@ -142,7 +142,7 @@
     {% macro tab_link(key, label, icon) -%}
     <a href="{{ url_for('reports.reports', tab=key, filter_mode=filter_mode, month=filter_month, year=filter_year, start_date=start_date_str, end_date=end_date_str, company_id=selected_company_id, quick=active_quick or '') }}" hx-boost="false" class="nav-link {% if tab == key %}active{% endif %}" id="{{ key }}-tab" role="tab" aria-controls="{{ key }}" aria-selected="{% if tab == key %}true{% else %}false{% endif %}"{% if tab == key %} aria-current="page"{% endif %}><i class="bi {{ icon }} me-1"></i>{{ label }}</a>
     {%- endmacro %}
-    <ul class="nav nav-tabs mb-4" id="reportTabs" role="tablist">
+    <ul class="nav nav-tabs reports-tab-strip mb-4" id="reportTabs" role="tablist" aria-label="Report categories">
         <li class="nav-item" role="presentation">{{ tab_link('income', 'Income Report', 'bi-graph-up-arrow') }}</li>
         <li class="nav-item" role="presentation">{{ tab_link('fees', 'Student Fees Report', 'bi-person-vcard') }}</li>
         <li class="nav-item" role="presentation">{{ tab_link('expense', 'Expense Report', 'bi-receipt') }}</li>

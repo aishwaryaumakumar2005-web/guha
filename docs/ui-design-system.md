@@ -29,3 +29,11 @@ The foundation applies shared typography, control radii, focus treatment and cal
 ## Phase 3 workflow pages
 
 The dashboard and high-use student, enquiry, attendance, fee and expense pages now share the app page heading pattern where needed. Student, enquiry, fee and expense filters use `workflow-filter-panel` for consistent surfaces, labels and control sizing. Attendance filter controls wrap on narrow screens. Existing route targets, query names, forms, modal triggers, table content and empty-state behavior are preserved.
+
+## Phase 4 reporting and analytics
+
+Reports use the shared filter panel styling for period and company controls. The report category tabs remain single-line and horizontally scrollable on small screens, keeping every report reachable without compressing tab labels. Existing report parameters, export URLs, chart data and role-specific content are unchanged.
+
+## Phase 5 secondary workflows and administration
+
+Courses, tutors, tasks, exams, the admin console, audit log and Google sync now use the shared responsive page heading. Course, task, exam and audit filters use the shared filter panel. Admin tabs scroll horizontally on narrow screens so all sections remain reachable. Existing role checks, route targets, form fields, task actions, exam scoring and admin controls are unchanged.

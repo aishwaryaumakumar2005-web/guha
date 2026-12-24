@@ -454,3 +454,72 @@ body.sidebar-open {
         max-width: 100%;
     }
 }
+
+/* Phase 4: reporting and analytics navigation */
+.reports-filter-panel .form-control,
+.reports-filter-panel .form-select {
+    min-height: 40px;
+}
+
+.reports-filter-panel .form-label {
+    color: var(--text-muted, rgba(255, 255, 255, .68)) !important;
+    font-weight: 600;
+}
+
+.reports-tab-strip {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: .35rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: .25rem .15rem .5rem;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+}
+
+.reports-tab-strip .nav-item {
+    flex: 0 0 auto;
+}
+
+.reports-tab-strip .nav-link {
+    white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+    .reports-filter-panel .row > [class*="col-"] {
+        flex: 1 1 9rem;
+        min-width: 0;
+    }
+
+    .reports-filter-panel #dateRangePicker {
+        flex-basis: 100%;
+    }
+
+    .reports-filter-panel #dateRangePicker .d-flex {
+        flex-wrap: wrap;
+    }
+
+    .reports-filter-panel #dateRangePicker input {
+        flex: 1 1 9rem;
+        min-width: 0;
+    }
+}
+
+/* Phase 5: secondary workflow and admin navigation */
+.admin-tab-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: .35rem;
+    padding: .25rem .15rem .5rem;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+}
+
+.admin-tab-strip .nav-item {
+    flex: 0 0 auto;
+}
+
+.admin-tab-strip .nav-link {
+    white-space: nowrap;
+}

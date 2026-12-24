@@ -7,7 +7,7 @@
 {% block content %}
 <div class="container-fluid p-0">
     <!-- Header -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div class="app-page-heading d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h2 class="text-white fw-bold mb-1"><i class="bi bi-check2-square me-2" style="color:hsl(200,100%,55%);"></i>Task Manager</h2>
             <p class="text-white mb-0" style="opacity:0.75;">
@@ -108,7 +108,7 @@
     </div>
 
     <!-- Filter & Search Toolbar -->
-    <div class="glass-card p-3 mb-4 mobile-filter-panel">
+    <div class="workflow-filter-panel glass-card p-3 mb-4 mobile-filter-panel">
         <button type="button" class="btn btn-sm btn-outline-premium d-md-none w-100 mb-2" id="taskFilterToggle" aria-expanded="true"><i class="bi bi-funnel me-1"></i>Filters</button>
         <div id="taskFilterBody">
         <form method="GET" action="{{ url_for('tasks.list_tasks') }}" class="row g-2 align-items-center">

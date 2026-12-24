@@ -8,7 +8,7 @@ select.form-select[name="duration_unit"] {
 </style>
 <div class="container-fluid p-0">
     <!-- Header Row -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="app-page-heading d-flex justify-content-between align-items-center mb-4">
         <div>
             <h2 class="text-white fw-bold">
 {% if is_staff %}My Courses{% else %}Curriculum Programs{% endif %}</h2>
@@ -22,7 +22,7 @@ select.form-select[name="duration_unit"] {
 Create Course        </button>
         {% endif %}
     </div>
-    <div class="glass-card p-3 mb-3"><form method="GET" class="row g-2 align-items-end"><div class="col-md-6"><label for="course-search" class="form-label small text-white">Search courses</label><input id="course-search" name="q" value="{{ q|default('') }}" class="form-control form-control-sm" placeholder="Course name or code"></div><div class="col-md-3"><label for="course-status" class="form-label small text-white">Status</label><select id="course-status" name="status" class="form-select form-select-sm"><option value="">All statuses</option>{% for s in course_statuses|default([]) %}<option value="{{ s }}" {% if status_filter|default('') == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div><div class="col-md-2"><button class="btn btn-sm btn-premium w-100" type="submit">Filter</button></div></form></div>
+    <div class="workflow-filter-panel glass-card p-3 mb-3"><form method="GET" class="row g-2 align-items-end"><div class="col-md-6"><label for="course-search" class="form-label small text-white">Search courses</label><input id="course-search" name="q" value="{{ q|default('') }}" class="form-control form-control-sm" placeholder="Course name or code"></div><div class="col-md-3"><label for="course-status" class="form-label small text-white">Status</label><select id="course-status" name="status" class="form-select form-select-sm"><option value="">All statuses</option>{% for s in course_statuses|default([]) %}<option value="{{ s }}" {% if status_filter|default('') == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div><div class="col-md-2"><button class="btn btn-sm btn-premium w-100" type="submit">Filter</button></div></form></div>
     <div class="mb-3 d-flex flex-wrap gap-2">
         <span class="badge badge-custom badge-cyan">
 Total Programs: {{ total_courses }}</span>
