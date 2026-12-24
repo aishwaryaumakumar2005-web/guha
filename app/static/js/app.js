@@ -195,10 +195,83 @@ function initDropdowns() {
     });
 }
 
+function closeTableActionPortal(restoreFocus) {
+    var active = window._activeTableActionPortal;
+    if (!active) return;
+    active.menu.classList.remove('show', 'table-action-portal-menu');
+    active.menu.removeAttribute('data-table-portal-open');
+    if (active.parent) {
+        if (active.nextSibling && active.nextSibling.parentNode === active.parent) active.parent.insertBefore(active.menu, active.nextSibling);
+        else active.parent.appendChild(active.menu);
+    }
+    if (active.previousStyle) active.menu.setAttribute('style', active.previousStyle);
+    else active.menu.removeAttribute('style');
+    active.toggle.setAttribute('aria-expanded', 'false');
+    active.toggle.closest('.table-action-menu')?.classList.remove('show');
+    window._activeTableActionPortal = null;
+    if (restoreFocus) active.toggle.focus();
+}
+
+function positionTableActionPortal() {
+    var active = window._activeTableActionPortal;
+    if (!active) return;
+    var anchor = active.toggle.getBoundingClientRect();
+    var menu = active.menu;
+    var gutter = 8;
+    var maxHeight = Math.max(140, window.innerHeight - gutter * 2);
+    menu.style.maxHeight = Math.min(360, maxHeight) + 'px';
+    menu.style.overflowY = 'auto';
+    var bounds = menu.getBoundingClientRect();
+    var left = Math.max(gutter, Math.min(window.innerWidth - bounds.width - gutter, anchor.right - bounds.width));
+    var top = anchor.bottom + 5;
+    if (top + bounds.height > window.innerHeight - gutter && anchor.top - bounds.height - 5 >= gutter) top = anchor.top - bounds.height - 5;
+    top = Math.max(gutter, Math.min(window.innerHeight - bounds.height - gutter, top));
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+}
+
+function openTableActionPortal(toggle) {
+    closeTableActionPortal(false);
+    var root = toggle.closest('.table-action-menu');
+    var menu = root && root.querySelector(':scope > .dropdown-menu');
+    if (!menu) return;
+    var parent = menu.parentNode;
+    var active = {
+        toggle: toggle,
+        menu: menu,
+        parent: parent,
+        nextSibling: menu.nextSibling,
+        previousStyle: menu.getAttribute('style')
+    };
+    window._activeTableActionPortal = active;
+    document.body.appendChild(menu);
+    menu.classList.add('table-action-portal-menu', 'show');
+    menu.setAttribute('data-table-portal-open', '1');
+    root.classList.add('show');
+    toggle.setAttribute('aria-expanded', 'true');
+    positionTableActionPortal();
+}
+
 function initializeTableDropdownFallback() {
     if (window._tableDropdownFallbackBound) return;
     window._tableDropdownFallbackBound = true;
     document.addEventListener('click', function(event) {
+        var tableToggle = event.target.closest('.table-action-menu > .table-action-toggle');
+        var active = window._activeTableActionPortal;
+        if (tableToggle) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (active && active.toggle === tableToggle) closeTableActionPortal(false);
+            else openTableActionPortal(tableToggle);
+            return;
+        }
+        if (active && active.menu.contains(event.target)) {
+            if (event.target.closest('a, button, [role="menuitem"]')) window.setTimeout(function() { closeTableActionPortal(false); }, 0);
+            return;
+        }
+        if (active) closeTableActionPortal(false);
+
+        // Keep Bootstrap's fallback for legacy table dropdowns outside the shared action menu.
         var toggle = event.target.closest('.table-container .dropdown > [data-bs-toggle="dropdown"]');
         if (!toggle) {
             document.querySelectorAll('.table-container .dropdown-menu[data-manual-open="1"]').forEach(function(menu) {
@@ -209,16 +282,24 @@ function initializeTableDropdownFallback() {
         var instance = window.bootstrap && bootstrap.Dropdown ? bootstrap.Dropdown.getInstance(toggle) : null;
         if (instance) return;
         event.preventDefault(); event.stopPropagation();
-        var menu = toggle.parentElement.querySelector('.dropdown-menu');
-        if (!menu) return;
+        var legacyMenu = toggle.parentElement.querySelector('.dropdown-menu');
+        if (!legacyMenu) return;
         document.querySelectorAll('.table-container .dropdown-menu[data-manual-open="1"]').forEach(function(openMenu) {
             openMenu.classList.remove('show'); openMenu.removeAttribute('data-manual-open');
         });
         var rect = toggle.getBoundingClientRect();
-        menu.style.position = 'fixed'; menu.style.top = Math.min(rect.bottom + 4, window.innerHeight - menu.offsetHeight - 8) + 'px';
-        menu.style.left = Math.max(8, rect.right - menu.offsetWidth) + 'px';
-        menu.style.zIndex = '1080'; menu.classList.add('show'); menu.setAttribute('data-manual-open', '1');
+        legacyMenu.style.position = 'fixed';
+        legacyMenu.style.maxHeight = Math.min(360, window.innerHeight - 16) + 'px';
+        legacyMenu.style.overflowY = 'auto';
+        legacyMenu.style.top = Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - legacyMenu.offsetHeight - 8)) + 'px';
+        legacyMenu.style.left = Math.max(8, rect.right - legacyMenu.offsetWidth) + 'px';
+        legacyMenu.style.zIndex = '2000'; legacyMenu.classList.add('show'); legacyMenu.setAttribute('data-manual-open', '1');
     }, true);
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape' && window._activeTableActionPortal) closeTableActionPortal(true);
+    });
+    window.addEventListener('resize', positionTableActionPortal);
+    window.addEventListener('scroll', positionTableActionPortal, true);
 }
 
 window.addEventListener('error', function(event) {
@@ -1126,7 +1207,13 @@ function normalizeTableRowsAndActions() {
                 return node.matches('a, button, form') || node.querySelector('button[type="submit"]');
             });
             if (existingMenu) {
-                // Keep explicitly authored primary actions and their menu in place.
+                existingMenu.classList.add('table-action-menu');
+                var authoredToggle = existingMenu.querySelector(':scope > [data-bs-toggle="dropdown"]');
+                if (authoredToggle) {
+                    authoredToggle.removeAttribute('data-bs-toggle');
+                    authoredToggle.classList.add('table-action-toggle');
+                    authoredToggle.setAttribute('aria-expanded', 'false');
+                }
                 actionCell.dataset.actionMenuReady = '1';
                 return;
             }
@@ -1134,7 +1221,7 @@ function normalizeTableRowsAndActions() {
             var primaryAction = controls[0];
             var secondaryActions = controls.slice(1);
             var menu = document.createElement('div'); menu.className = 'dropdown table-action-menu';
-            var toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'btn btn-sm btn-outline-secondary'; toggle.setAttribute('data-bs-toggle', 'dropdown'); toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'More actions'); toggle.innerHTML = '<i class="bi bi-three-dots" aria-hidden="true"></i>';
+            var toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'table-action-toggle btn btn-sm btn-outline-secondary'; toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'More actions'); toggle.innerHTML = '<i class="bi bi-three-dots" aria-hidden="true"></i>';
             var list = document.createElement('ul'); list.className = 'dropdown-menu dropdown-menu-end';
             secondaryActions.forEach(function(control) {
                 var item = document.createElement('li');

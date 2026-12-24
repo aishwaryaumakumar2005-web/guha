@@ -3329,3 +3329,38 @@ body.theme-transitioning ::after {
         box-shadow: none !important;
     }
 }
+
+/* Table action menus are portaled to the document so scroll containers cannot clip them. */
+.table-action-portal-menu {
+    position: fixed !important;
+    z-index: 2010 !important;
+    display: block !important;
+    min-width: 200px;
+    max-width: min(280px, calc(100vw - 16px));
+    padding: .4rem;
+    border: 1px solid rgba(125, 211, 252, .25) !important;
+    border-radius: 12px;
+    background: #102d49 !important;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, .48);
+}
+
+.table-action-portal-menu .dropdown-item,
+.table-action-portal-menu form .dropdown-item {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: .55rem .7rem;
+    border-radius: 8px;
+    color: #eaf4ff !important;
+    background: transparent !important;
+    white-space: normal;
+}
+
+.table-action-portal-menu .dropdown-item:hover,
+.table-action-portal-menu .dropdown-item:focus {
+    color: #fff !important;
+    background: rgba(27, 110, 243, .28) !important;
+}
+
+.table-action-portal-menu .dropdown-divider { border-color: rgba(255, 255, 255, .12) !important; }
+.table-action-menu .table-action-toggle { touch-action: manipulation; }
