@@ -112,7 +112,7 @@ Clear</a>
 Expense Records</h4>
         <p class="text-secondary small mb-3">Period: <strong style="color: #ffffff;">{{ period_label }}</strong> &middot; showing the latest {{ [expenses|length, list_limit]|min }} of {{ expenses_total }} records{% if expenses_total > list_limit %} — use the filters above to narrow{% endif %}.</p>
         <div class="table-container">
-            <table class="table table-custom table-card-mobile sortable" data-page-size="10" data-numeric-columns="5">
+            <table class="table table-custom table-card-mobile sortable" data-page-size="10" data-table-toolbar="true" data-numeric-columns="5" data-date-columns="0">
                 <thead>
                     <tr>
                         <th>
@@ -146,7 +146,7 @@ Action</th>
 {{ exp.student.name }}</span>
                                 {% endif %}                            </td>
                             <td>
-                                <div class="fw-medium text-dark">
+                                <div class="fw-medium text-dark table-cell-truncate" title="{{ exp.description }}">
 {{ exp.description }}</div>
                                 {% if exp.payment_ref %}                                    <div class="small text-secondary">
 <i class="bi bi-hash me-1">

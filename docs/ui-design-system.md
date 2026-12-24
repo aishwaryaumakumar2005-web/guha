@@ -49,3 +49,7 @@ The final shared pass strengthens keyboard focus visibility, improves touch scro
 ## Table display improvements
 
 The main student, enquiry, tutor and expense ledgers use a responsive card layout on phones. Wide fee matrices keep horizontal scrolling and indicate when more columns are available. Sticky headers and edge columns support horizontal scanning, and explicit numeric columns align amounts and counts. Shared table behavior applies clearer keyboard-accessible sort indicators and removable active-filter chips to marked filter forms.
+
+## Modern table appearance
+
+Core enquiry, tutor, expense and fee tables use a unified search, row-count, density and export toolbar, including when a list fits on one page. Primary row actions stay visible while secondary actions remain available in a menu. Long expense descriptions truncate with the full text available through the title attribute.

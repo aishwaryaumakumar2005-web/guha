@@ -891,6 +891,15 @@ function initializeTablePagination() {
         // the same responsive behavior without duplicating labels in markup.
         const labels = Array.from(table.querySelectorAll('thead th')).map(th => th.textContent.trim());
         const numericColumns = (table.dataset.numericColumns || '').split(',').map(function(value) { return parseInt(value.trim(), 10); }).filter(Number.isInteger);
+        const dateColumns = (table.dataset.dateColumns || '').split(',').map(function(value) { return parseInt(value.trim(), 10); }).filter(Number.isInteger);
+        if (dateColumns.length) {
+            table.querySelectorAll('thead tr, tbody tr, tfoot tr').forEach(function(row) {
+                dateColumns.forEach(function(index) {
+                    var cell = row.children[index];
+                    if (cell && !cell.hasAttribute('colspan')) cell.classList.add('table-date');
+                });
+            });
+        }
         if (numericColumns.length) {
             table.querySelectorAll('thead tr, tbody tr, tfoot tr').forEach(function(row) {
                 numericColumns.forEach(function(index) {
@@ -912,7 +921,7 @@ function initializeTablePagination() {
 
         // This table is paginated by Flask. Avoid a second client-side pager.
         if (table.dataset.serverPagination === 'true') return;
-        if (rows.length <= pageSize) {
+        if (rows.length <= pageSize && table.dataset.tableToolbar !== 'true') {
             addTableDensityControl(table, null, tableKey);
             return;
         }
@@ -930,7 +939,7 @@ function initializeTablePagination() {
 
         var searchWrap = document.createElement('div');
         searchWrap.className = 'search-wrap';
-        searchWrap.innerHTML = '<i class="bi bi-search"></i><input type="text" class="form-control form-control-sm" placeholder="Search table...">';
+        searchWrap.innerHTML = '<i class="bi bi-search"></i><input type="text" class="form-control form-control-sm" placeholder="Search table..." aria-label="Search this table">';
 
         // Tables with their own server-side search (data-server-search) get
         // pagination + info only, so the toolbar doesn't duplicate search or
@@ -942,6 +951,8 @@ function initializeTablePagination() {
 
         var info = document.createElement('span');
         info.className = 'table-info';
+        info.setAttribute('role', 'status');
+        info.setAttribute('aria-live', 'polite');
 
         var rpp = document.createElement('div');
         rpp.className = 'rows-per-page';
@@ -1107,7 +1118,7 @@ function normalizeTableRowsAndActions() {
                 var primary = firstCell.querySelector('a, strong, .fw-bold, .fw-semibold, .fw-medium');
                 if (primary) primary.classList.add('table-primary-value');
             }
-            var actionCell = Array.from(row.children).find(function(cell) { return cell.classList.contains('text-end') || (cell.dataset.label || '').toLowerCase() === 'actions'; });
+            var actionCell = Array.from(row.children).find(function(cell) { return (cell.dataset.label || '').toLowerCase() === 'actions' || (cell.classList.contains('text-end') && cell.querySelector('a, button, form')); });
             if (!actionCell || actionCell.dataset.actionMenuReady === '1') return;
             var group = actionCell.querySelector(':scope > .d-flex') || actionCell;
             var existingMenu = actionCell.querySelector(':scope .dropdown');
@@ -1115,24 +1126,17 @@ function normalizeTableRowsAndActions() {
                 return node.matches('a, button, form') || node.querySelector('button[type="submit"]');
             });
             if (existingMenu) {
-                var existingList = existingMenu.querySelector('.dropdown-menu');
-                controls.forEach(function(control) {
-                    var item = document.createElement('li');
-                    if (control.matches('form')) {
-                        var submit = control.querySelector('button[type="submit"]');
-                        if (submit) { submit.classList.add('dropdown-item'); addTableMenuLabel(submit); }
-                    } else { control.classList.add('dropdown-item'); addTableMenuLabel(control); }
-                    item.appendChild(control);
-                    if (existingList) existingList.insertBefore(item, existingList.firstChild);
-                });
+                // Keep explicitly authored primary actions and their menu in place.
                 actionCell.dataset.actionMenuReady = '1';
                 return;
             }
             if (controls.length < 2) return;
+            var primaryAction = controls[0];
+            var secondaryActions = controls.slice(1);
             var menu = document.createElement('div'); menu.className = 'dropdown table-action-menu';
-            var toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'btn btn-sm btn-outline-secondary'; toggle.setAttribute('data-bs-toggle', 'dropdown'); toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'More actions'); toggle.innerHTML = '<i class="bi bi-three-dots-vertical" aria-hidden="true"></i>';
+            var toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'btn btn-sm btn-outline-secondary'; toggle.setAttribute('data-bs-toggle', 'dropdown'); toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'More actions'); toggle.innerHTML = '<i class="bi bi-three-dots" aria-hidden="true"></i>';
             var list = document.createElement('ul'); list.className = 'dropdown-menu dropdown-menu-end';
-            controls.forEach(function(control) {
+            secondaryActions.forEach(function(control) {
                 var item = document.createElement('li');
                 if (control.matches('form')) {
                     var submit = control.querySelector('button[type="submit"]');
@@ -1146,8 +1150,11 @@ function normalizeTableRowsAndActions() {
                 list.appendChild(item);
             });
             menu.appendChild(toggle); menu.appendChild(list);
-            if (group === actionCell) actionCell.replaceChildren(menu);
-            else { group.replaceChildren(menu); }
+            group.appendChild(menu);
+            if (primaryAction && !primaryAction.getAttribute('aria-label') && !primaryAction.textContent.trim()) {
+                var primaryLabel = primaryAction.getAttribute('title');
+                if (primaryLabel) primaryAction.setAttribute('aria-label', primaryLabel);
+            }
             actionCell.dataset.actionMenuReady = '1';
         });
     });
