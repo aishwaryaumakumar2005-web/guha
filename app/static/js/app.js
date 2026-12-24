@@ -137,6 +137,7 @@ function initApp() {
     // Initialize table pagination for all data tables
     initializeTablePagination();
     initializeTablePresentation();
+    initializeActiveFilterChips();
     initializeAdvancedTableFeatures();
     normalizeTableRowsAndActions();
     initDropdowns();
@@ -741,6 +742,68 @@ function setupManualAttendanceToggles() {
     });
 }
 
+function initializeActiveFilterChips() {
+    document.querySelectorAll('form[data-active-filter-chips]').forEach(function(form) {
+        if (form.dataset.filterChipsReady === '1') return;
+        form.dataset.filterChipsReady = '1';
+        var controls = Array.from(form.querySelectorAll('input:not([type="hidden"]):not([type="submit"]):not([type="button"]), select'))
+            .filter(function(control) { return control.name && !control.disabled; });
+        if (!controls.length) return;
+        var host = document.createElement('div');
+        host.className = 'active-filter-chips';
+        host.setAttribute('aria-live', 'polite');
+        host.setAttribute('aria-label', 'Active filters');
+        form.insertAdjacentElement('afterend', host);
+        function labelFor(control) {
+            var label = control.labels && control.labels.length ? control.labels[0].textContent.trim() : '';
+            if (!label) {
+                var parent = control.closest('.col-auto, .col, [class*="col-"]');
+                var nearby = parent && parent.querySelector('label');
+                label = nearby ? nearby.textContent.trim() : '';
+            }
+            return label || control.name.replace(/[_-]+/g, ' ').replace(/\b\w/g, function(ch) { return ch.toUpperCase(); });
+        }
+        function submitAfterClear(control, clearAll) {
+            if (clearAll) {
+                controls.forEach(function(item) { item.value = item.dataset.filterEmptyValue || ''; });
+            } else {
+                control.value = control.dataset.filterEmptyValue || '';
+            }
+            if (typeof form.requestSubmit === 'function') form.requestSubmit(); else form.submit();
+        }
+        function render() {
+            host.replaceChildren();
+            var active = controls.filter(function(control) {
+                var value = String(control.value || '').trim();
+                return value && value !== (control.dataset.filterEmptyValue || '');
+            });
+            if (!active.length) { host.hidden = true; return; }
+            host.hidden = false;
+            var title = document.createElement('span');
+            title.className = 'active-filter-title';
+            title.textContent = 'Active filters';
+            host.appendChild(title);
+            active.forEach(function(control) {
+                var value = control.tagName === 'SELECT' && control.selectedOptions.length ? control.selectedOptions[0].textContent.trim() : control.value.trim();
+                var chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'active-filter-chip';
+                chip.textContent = labelFor(control) + ': ' + value + ' ×';
+                chip.setAttribute('aria-label', 'Remove ' + labelFor(control) + ' filter, ' + value);
+                chip.addEventListener('click', function() { submitAfterClear(control, false); });
+                host.appendChild(chip);
+            });
+            var clear = document.createElement('button');
+            clear.type = 'button';
+            clear.className = 'active-filter-clear';
+            clear.textContent = 'Clear all';
+            clear.addEventListener('click', function() { submitAfterClear(null, true); });
+            host.appendChild(clear);
+        }
+        render();
+    });
+}
+
 function initializeTableSorting() {
     const tables = document.querySelectorAll('table.table-custom.sortable');
     tables.forEach(table => {
@@ -757,7 +820,9 @@ function initializeTableSorting() {
             th.setAttribute('tabindex', '0');
             th.setAttribute('role', 'button');
             if (!th.hasAttribute('aria-sort')) th.setAttribute('aria-sort', 'none');
-            th.innerHTML = `${th.innerHTML} <span class="sort-indicator"></span>`;
+            th.dataset.sortLabel = headerText;
+            th.setAttribute('aria-label', 'Sort by ' + headerText + ', ascending');
+            th.innerHTML = `${th.innerHTML} <span class="sort-indicator" aria-hidden="true"></span>`;
             const sortColumn = () => {
                 const currentDir = th.classList.contains('sort-asc') ? 'asc' : th.classList.contains('sort-desc') ? 'desc' : null;
                 const newDir = currentDir === 'asc' ? 'desc' : 'asc';
@@ -767,6 +832,7 @@ function initializeTableSorting() {
                 });
                 th.classList.add(newDir === 'asc' ? 'sort-asc' : 'sort-desc');
                 th.setAttribute('aria-sort', newDir === 'asc' ? 'ascending' : 'descending');
+                th.setAttribute('aria-label', 'Sorted by ' + (th.dataset.sortLabel || 'column') + ', ' + (newDir === 'asc' ? 'ascending' : 'descending') + '. Activate to reverse sort.');
                 var currentIndex = Array.from(th.parentNode.children).indexOf(th);
                 sortTableByColumn(table, currentIndex, newDir === 'asc');
             };
@@ -824,6 +890,15 @@ function initializeTablePagination() {
         // Supply mobile card labels from the header once, so every table gets
         // the same responsive behavior without duplicating labels in markup.
         const labels = Array.from(table.querySelectorAll('thead th')).map(th => th.textContent.trim());
+        const numericColumns = (table.dataset.numericColumns || '').split(',').map(function(value) { return parseInt(value.trim(), 10); }).filter(Number.isInteger);
+        if (numericColumns.length) {
+            table.querySelectorAll('thead tr, tbody tr, tfoot tr').forEach(function(row) {
+                numericColumns.forEach(function(index) {
+                    var cell = row.children[index];
+                    if (cell && !cell.hasAttribute('colspan')) cell.classList.add('table-numeric');
+                });
+            });
+        }
         table.querySelectorAll('tbody tr').forEach(row => {
             Array.from(row.children).forEach((cell, index) => {
                 if (!cell.hasAttribute('data-label') && labels[index]) cell.setAttribute('data-label', labels[index]);

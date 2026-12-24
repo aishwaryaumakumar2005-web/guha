@@ -57,7 +57,7 @@
         <h4 class="mb-2 text-white fw-bold"><i class="bi bi-calendar3 me-2 text-info"></i>Monthly Billing Matrix</h4>
         <p class="text-white-50 small mb-4">Recurring dues accrued from each student’s monthly billing start date. Advance payments are shown separately from outstanding dues.</p>
         <div class="table-container">
-            <table class="table table-custom sortable" data-page-size="10">
+            <table class="table table-custom sortable" data-page-size="10" data-numeric-columns="2,3,4,5,6,7" data-horizontal-scroll="true">
                 <thead><tr><th>Student</th><th>Course</th><th>Monthly fee</th><th>Months due</th><th>Accrued due</th><th>Paid</th><th>Advance credit</th><th>Outstanding</th><th>Status</th><th class="text-end">Action</th></tr></thead>
                 <tbody>
                 {% if monthly_balances %}
@@ -99,7 +99,7 @@
     </div>
 
     <!-- Date Range Filter -->
-    <form method="GET" action="{{ url_for('fees.list') }}" class="workflow-filter-panel glass-card p-3 mb-4 d-flex flex-wrap gap-2 align-items-end">
+    <form method="GET" action="{{ url_for('fees.list') }}" class="workflow-filter-panel glass-card p-3 mb-4 d-flex flex-wrap gap-2 align-items-end" data-active-filter-chips>
         {% if selected_company_id %}<input type="hidden" name="company_id" value="{{ selected_company_id }}">{% endif %}
         <div>
             <label class="form-label small mb-1 text-white" for="fee-from">From</label>
@@ -148,7 +148,7 @@
     <div class="glass-card p-4 mb-4" data-aos="fade-up">
         <h4 class="mb-4 text-white fw-bold"><i class="bi bi-person-check-fill me-2 text-white"></i>Student Balances Matrix{% if selected_company %} — {{ selected_company.name }}{% endif %}</h4>
         <div class="table-container">
-            <table class="table table-custom sortable" data-page-size="10">
+            <table class="table table-custom sortable" data-page-size="10" data-numeric-columns="1,2,3,4,5,6" data-horizontal-scroll="true">
                 <thead>
                     <tr>
                         <th>Student</th>
@@ -222,7 +222,7 @@
         <h4 class="mb-1 text-white fw-bold"><i class="bi bi-clock-history me-2 text-white"></i>Recent Payment History</h4>
         <p class="text-white-50 small mb-3">Showing the latest {{ [records|length, list_limit]|min }} of {{ history_total }} records{% if history_total > list_limit %} — use the filters above to narrow{% endif %}.</p>
         <div class="table-container" style="max-height: 400px; overflow-y: auto;">
-            <table class="table table-custom sortable" data-page-size="10">
+            <table class="table table-custom sortable" data-page-size="10" data-numeric-columns="2" data-horizontal-scroll="true">
                 <thead>
                     <tr>
                         <th>Student / Entity</th>

@@ -45,3 +45,7 @@ Authentication screens retain their existing CSRF fields, endpoints, validation 
 ## Phase 7 final polish
 
 The final shared pass strengthens keyboard focus visibility, improves touch scrolling for wide tables, and honors reduced-motion preferences across animated components. The modernization phases remain presentation-layer changes; application routes, database schema and stored records are outside this UI work.
+
+## Table display improvements
+
+The main student, enquiry, tutor and expense ledgers use a responsive card layout on phones. Wide fee matrices keep horizontal scrolling and indicate when more columns are available. Sticky headers and edge columns support horizontal scanning, and explicit numeric columns align amounts and counts. Shared table behavior applies clearer keyboard-accessible sort indicators and removable active-filter chips to marked filter forms.
