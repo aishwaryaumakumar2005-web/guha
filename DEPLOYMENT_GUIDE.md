@@ -287,6 +287,12 @@ Render PostgreSQL free tier includes automatic backups, but you can set up addit
 
 - Regularly check Render dashboard for any errors
 - Monitor resource usage (free tier has limits)
+
+### 8.1.1 Deployment health probes
+
+- Configure the platform liveness probe to `GET /health/live`. It checks that the web process can respond without depending on the database.
+- Configure readiness to `GET /health/ready`. It returns `200` only when the app can reach the database, otherwise `503`.
+- These endpoints return only a generic status and do not include database URLs, credentials, or exception details.
 - Check logs for any issues
 
 ### 8.2 Update your app

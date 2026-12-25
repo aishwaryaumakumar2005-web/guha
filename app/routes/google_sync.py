@@ -232,21 +232,44 @@ def google_sync_sync():
             invalid.append({'row': row_number, 'error': 'Invalid email'})
             skipped += 1
             continue
+        existing_enquiry = Enquiry.query.get(existing_row.enquiry_id) if existing_row and existing_row.enquiry_id else None
+        if existing_enquiry and existing_enquiry.status in ('Converted', 'Archived'):
+            # Preserve terminal lead history and converted-student links.
+            existing_row.source_hash = row_hash
+            existing_row.last_seen_at = datetime.utcnow()
+            existing_row.batch_id = batch_id
+            existing_row.status = 'protected'
+            skipped += 1
+            continue
         course = all_courses.get(course_str.strip().lower())
         if not course and course_str.strip():
             course = Course(name=course_str.strip(), code=f'AUTO-{uuid.uuid4().hex[:6].upper()}', description='Auto-created from Google Form', duration_weeks=0, duration_unit='weeks', fees=0)
             db.session.add(course)
             all_courses[course.name.lower()] = course
-        enq = Enquiry(student_name=name.strip(), email=email.strip(), phone=phone.strip(),
-            course_id=course.id if course else None, source=source.strip()[:50] or 'Google Form', status='New',
-            notes=f'[Google Form] {notes}'.strip())
-        db.session.add(enq)
+        if existing_enquiry:
+            enq = existing_enquiry
+            enq.student_name = str(name).strip()
+            enq.email = str(email).strip() or None
+            enq.phone = phone.strip()
+            enq.course_id = course.id if course else None
+            enq.source = str(source).strip()[:50] or 'Google Form'
+            imported_note = str(notes).strip()
+            prior_notes = (enq.notes or '').strip()
+            if imported_note and imported_note not in prior_notes:
+                update_note = f'[Google Form update] {imported_note}'
+                enq.notes = f'{prior_notes}\n{update_note}'.strip() if prior_notes else update_note
+        else:
+            enq = Enquiry(student_name=str(name).strip(), email=str(email).strip() or None, phone=phone.strip(),
+                course_id=course.id if course else None, source=str(source).strip()[:50] or 'Google Form', status='New',
+                notes=f'[Google Form] {str(notes).strip()}'.strip())
+            db.session.add(enq)
         db.session.flush()
         if existing_row:
             existing_row.source_hash = row_hash
             existing_row.enquiry_id = enq.id
             existing_row.batch_id = batch_id
             existing_row.status = 'imported'
+            existing_row.last_seen_at = datetime.utcnow()
         else:
             db.session.add(GoogleSyncRow(sheet_id=sheet_setting.value, source_key=source_key,
                                          source_hash=row_hash, enquiry_id=enq.id, batch_id=batch_id))

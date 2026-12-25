@@ -152,6 +152,7 @@ def create_app(config_object=None):
     from .routes.funding import funding_bp
     from .routes.student_lifecycle import student_lifecycle_bp
     from .routes.accounts import accounts_bp
+    from .routes.health import health_bp
 
     blueprints = [
         auth_bp, dashboard_bp, courses_bp, students_bp, tutors_bp,
@@ -164,6 +165,7 @@ def create_app(config_object=None):
         funding_bp,
         student_lifecycle_bp,
         accounts_bp,
+        health_bp,
     ]
     for bp in blueprints:
         app.register_blueprint(bp)
