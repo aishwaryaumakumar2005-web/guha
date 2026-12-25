@@ -5,7 +5,7 @@ PAGES = [
     '/', '/accounts', '/students', '/courses', '/tutors', '/enquiries',
     '/enquiries/kanban', '/fees', '/expenses', '/attendance', '/leaves',
     '/reports', '/payroll', '/exams', '/exams/mcq/create', '/funding',
-    '/tasks', '/admin', '/admin/audit-log', '/admin/backups', '/admin/backup',
+    '/tasks', '/admin', '/admin/audit-log', '/extras/backups',
     '/google-sync', '/extras', '/salary-calculator', '/students/lifecycle',
     '/reports/excel', '/reports/pdf',
 ]
@@ -16,7 +16,7 @@ def test_admin_page_loads(admin_client, path):
     resp = admin_client.get(path)
     assert resp.status_code in (200, 302), f'{path} -> {resp.status_code}'
     if resp.status_code == 200:
-        # /reports/excel, /reports/pdf, /admin/backups legitimately return non-HTML
+        # /reports/excel, /reports/pdf, /extras/backups legitimately return non-HTML
         assert resp.content_type.startswith('text/') or resp.content_type.startswith(
             'application/')
 

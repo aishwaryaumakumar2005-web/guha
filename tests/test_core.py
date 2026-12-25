@@ -32,7 +32,7 @@ def test_create_duplicate_course_blocked(admin_client, app):
         assert Course.query.filter_by(code='PY').count() == 1
 
 
-def test_delete_course_with_dependencies(admin_client, app):
+def test_archive_course_preserves_dependencies(admin_client, app):
     with app.app_context():
         course = Course.query.filter_by(code='PY').first()
         db.session.add(Enquiry(
@@ -46,19 +46,19 @@ def test_delete_course_with_dependencies(admin_client, app):
         db.session.commit()
         course_id = course.id
 
-    resp = admin_client.post(f'/courses/delete/{course_id}')
+    resp = admin_client.post(f'/courses/archive/{course_id}')
 
     assert resp.status_code == 302
     with app.app_context():
-        assert Course.query.get(course_id) is None
-        assert Enquiry.query.filter_by(course_id=course_id).first() is None
-        assert Exam.query.filter_by(course_id=course_id).first() is None
+        assert Course.query.get(course_id).status == 'Archived'
+        assert Enquiry.query.filter_by(course_id=course_id).first() is not None
+        assert Exam.query.filter_by(course_id=course_id).first() is not None
         assert db.session.execute(
             student_courses.select().where(student_courses.c.course_id == course_id)
-        ).first() is None
+        ).first() is not None
         assert db.session.execute(
             tutor_courses.select().where(tutor_courses.c.course_id == course_id)
-        ).first() is None
+        ).first() is not None
 
 
 def test_edit_course(admin_client, app):

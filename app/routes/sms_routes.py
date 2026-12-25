@@ -1,10 +1,15 @@
 from flask import Blueprint, request, jsonify, flash, redirect, url_for, current_app
 from flask_login import login_required
-from app.helpers import admin_required
+from app.helpers import admin_required, protect_admin_post
 
 sms_bp = Blueprint('sms', __name__)
 
-@sms_bp.route('/api/sms/fee-reminders')
+
+@sms_bp.before_request
+def protect_sms_posts():
+    protect_admin_post()
+
+@sms_bp.route('/api/sms/fee-reminders', methods=['POST'])
 @login_required
 @admin_required
 def sms_fee_reminders():
@@ -12,7 +17,7 @@ def sms_fee_reminders():
     flash(f"SMS fee reminders: {result['sent']} sent, {result['failed']} failed.", "success" if result['sent'] else "warning")
     return redirect(url_for('admin.admin_console'))
 
-@sms_bp.route('/api/sms/attendance-alerts')
+@sms_bp.route('/api/sms/attendance-alerts', methods=['POST'])
 @login_required
 @admin_required
 def sms_attendance_alerts():

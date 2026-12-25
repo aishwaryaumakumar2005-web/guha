@@ -10,7 +10,6 @@ from flask_login import login_required, current_user
 from app.extensions import db
 from app.models import User, Course, Student, Tutor, Enquiry, FeeRecord, Attendance, SystemSetting, ExpenseCategory, Expense, Exam, ExamScore, ExamAssignment, AuditLog, Task, OwnerFunding
 from app.helpers import admin_required, get_backup_dir
-from app.services.backup_service import dump_postgres as _dump_postgres, restore_json as _restore_from_json, restore_sqlite
 from app.services.audit_service import record_audit_event
 from sqlalchemy import String, cast, or_
 
@@ -22,11 +21,6 @@ def ist_now():
 def _audit_admin_action(action, entity_type='System', entity_id=None, changes=None):
     """Best-effort audit record for privileged console actions."""
     return record_audit_event(action, entity_type, entity_id, changes)
-
-def _backup_path_is_safe(backup_dir, filename):
-    backup_root = os.path.realpath(backup_dir)
-    candidate = os.path.realpath(os.path.join(backup_root, filename))
-    return candidate.startswith(backup_root + os.sep) and os.path.isfile(candidate)
 
 def _valid_phone(value):
     normalized = re.sub(r'[\s()-]', '', value or '')
@@ -132,22 +126,6 @@ def admin_console():
                     return jsonify({'success': False, 'message': "Enter a valid phone number with country code."}), 400
                 flash("Enter a valid phone number with country code.", "warning")
             return redirect(url_for('admin.admin_console', _anchor='ai'))
-        elif action == 'whatsapp_fee_reminders':
-            result = current_app.messenger.batch_fee_reminders()
-            flash(f"Fee reminders: {result['sent']} sent, {result['failed']} failed.", "success" if result['sent'] else "warning")
-            return redirect(url_for('admin.admin_console'))
-        elif action == 'whatsapp_attendance_alerts':
-            result = current_app.messenger.batch_attendance_alerts()
-            flash(f"Attendance alerts: {result['sent']} sent, {result['failed']} failed.", "success" if result['sent'] else "warning")
-            return redirect(url_for('admin.admin_console'))
-        elif action == 'whatsapp_exam_schedule':
-            course_id = request.form.get('exam_course_id', type=int)
-            exam_date = request.form.get('exam_date', '').strip()
-            exam_time = request.form.get('exam_time', '10:00 AM').strip()
-            venue = request.form.get('exam_venue', 'Main Campus').strip()
-            result = current_app.messenger.batch_exam_schedule(course_id=course_id, exam_date=exam_date, exam_time=exam_time, venue=venue)
-            flash(f"Exam schedules: {result['sent']} sent, {result['failed']} failed.", "success" if result['sent'] else "warning")
-            return redirect(url_for('admin.admin_console'))
         elif action == 'save_sms':
             sms_keys = ['SMS_GATEWAY_URL', 'SMS_API_KEY', 'SMS_SENDER_ID', 'SMS_PHONE_PARAM', 'SMS_MSG_PARAM', 'SMS_KEY_PARAM', 'SMS_SENDER_PARAM', 'SMS_METHOD']
             for key in sms_keys:
@@ -178,22 +156,6 @@ def admin_console():
                     return jsonify({'success': False, 'message': "Enter a valid phone number with country code."}), 400
                 flash("Enter a valid phone number with country code.", "warning")
             return redirect(url_for('admin.admin_console', _anchor='ai'))
-        elif action == 'sms_fee_reminders':
-            result = current_app.sms_service.batch_fee_reminders()
-            flash(f"SMS fee reminders: {result['sent']} sent, {result['failed']} failed.", "success" if result['sent'] else "warning")
-            return redirect(url_for('admin.admin_console'))
-        elif action == 'sms_attendance_alerts':
-            result = current_app.sms_service.batch_attendance_alerts()
-            flash(f"SMS attendance alerts: {result['sent']} sent, {result['failed']} failed.", "success" if result['sent'] else "warning")
-            return redirect(url_for('admin.admin_console'))
-        elif action == 'sms_exam_schedule':
-            course_id = request.form.get('sms_exam_course_id', type=int)
-            exam_date = request.form.get('sms_exam_date', '').strip()
-            exam_time = request.form.get('sms_exam_time', '10:00 AM').strip()
-            venue = request.form.get('sms_exam_venue', 'Main Campus').strip()
-            result = current_app.sms_service.batch_exam_schedule(course_id=course_id, exam_date=exam_date, exam_time=exam_time, venue=venue)
-            flash(f"SMS exam schedules: {result['sent']} sent, {result['failed']} failed.", "success" if result['sent'] else "warning")
-            return redirect(url_for('admin.admin_console'))
         elif action == 'send_test_email':
             test_to = request.form.get('test_email', '').strip()
             if test_to:
@@ -201,19 +163,6 @@ def admin_console():
                 flash("Test email sent! Check your inbox." if ok else "Failed to send test email. Check SMTP settings.", "success" if ok else "danger")
             else:
                 flash("Enter a recipient email address.", "warning")
-            return redirect(url_for('admin.admin_console'))
-        elif action == 'run_notifications':
-            results = current_app.notifier.run_all_checks()
-            record_audit_event('NOTIFY', 'NotificationRun', changes={'channel': 'email', 'results': results})
-            parts = []
-            if results['attendance_alerts'] > 0:
-                parts.append(f"{results['attendance_alerts']} attendance alert(s)")
-            if results['fee_reminders'] > 0:
-                parts.append(f"{results['fee_reminders']} fee reminder(s)")
-            if results['enquiry_followups'] > 0:
-                parts.append(f"{results['enquiry_followups']} follow-up(s)")
-            msg = "Notifications sent: " + (", ".join(parts) if parts else "All clear - no alerts needed.")
-            flash(msg, "success")
             return redirect(url_for('admin.admin_console'))
         elif action == 'toggle_role':
             user_id = request.form.get('user_id')
@@ -550,95 +499,6 @@ def ai_playground():
             'success': False,
             'message': 'No response received from the configured AI provider. Please verify API credentials and model configuration.'
         })
-
-@admin_bp.route('/admin/backup')
-@login_required
-@admin_required
-def create_backup():
-    backup_dir = get_backup_dir(current_app._get_current_object())
-    os.makedirs(backup_dir, exist_ok=True)
-    is_ajax = request.headers.get('X-Requested-With') == 'fetch'
-    timestamp = ist_now().strftime('%Y%m%d_%H%M%S')
-
-    def finish(success, msg):
-        if is_ajax:
-            return jsonify({'success': success, 'message': msg})
-        flash(msg, 'success' if success else 'danger')
-        return redirect(url_for('admin.admin_console'))
-
-    if _db_is_sqlite():
-        import shutil
-        db_path = os.path.join(os.path.dirname(os.path.abspath(current_app.root_path)), 'instance', 'institute.db')
-        if not os.path.exists(db_path):
-            return finish(False, 'Database file not found for backup.')
-        backup_name = f'institute_backup_{timestamp}.db'
-        backup_path = os.path.join(backup_dir, backup_name)
-        shutil.copy2(db_path, backup_path)
-        record_audit_event('BACKUP', 'DatabaseBackup', changes={'filename': backup_name, 'format': 'sqlite'})
-        return finish(True, f'Database backup created: {backup_name}')
-
-    # Postgres (Render) - pg_dump preferred, JSON dump as fallback
-    backup_name = f'institute_backup_{timestamp}.json'
-    backup_path = os.path.join(backup_dir, backup_name)
-    ok, msg = _dump_postgres(backup_path)
-    if not ok:
-        return finish(False, f'Backup failed: {msg}')
-    record_audit_event('BACKUP', 'DatabaseBackup', changes={'filename': backup_name, 'format': 'json'})
-    return finish(True, f'Database backup created: {backup_name}')
-
-
-def _db_is_sqlite():
-    uri = current_app.config.get('SQLALCHEMY_DATABASE_URI') or ''
-    return uri.startswith('sqlite')
-
-
-@admin_bp.route('/admin/backups')
-@login_required
-@admin_required
-def list_backups():
-    backup_dir = get_backup_dir(current_app._get_current_object())
-    os.makedirs(backup_dir, exist_ok=True)
-    backups = sorted((b for b in os.listdir(backup_dir) if os.path.isfile(os.path.join(backup_dir, b))), reverse=True)
-    backup_files = []
-    for b in backups:
-        fp = os.path.join(backup_dir, b)
-        size = os.path.getsize(fp)
-        modified = datetime.fromtimestamp(os.path.getmtime(fp), IST).strftime('%d %b %Y %I:%M %p')
-        backup_files.append({"name": b, "size": f"{size/1024:.1f} KB", "modified": modified})
-    return jsonify(backup_files)
-
-@admin_bp.route('/admin/backup/restore/<filename>', methods=['POST'])
-@login_required
-@admin_required
-def restore_backup(filename):
-    backup_dir = get_backup_dir(current_app._get_current_object())
-    if not _backup_path_is_safe(backup_dir, filename):
-        flash("Backup file not found.", "danger")
-        return redirect(url_for('admin.admin_console'))
-    backup_path = os.path.realpath(os.path.join(backup_dir, filename))
-    if request.form.get('confirm_restore') != 'RESTORE DATABASE':
-        flash("Type RESTORE DATABASE to confirm this destructive action.", "danger")
-        return redirect(url_for('admin.admin_console'))
-    if filename.endswith('.json'):
-        ok, msg = _restore_from_json(backup_path)
-        if ok:
-            _audit_admin_action('RESTORE', 'Database', None, {'filename': filename})
-            flash(f"Database restored from: {filename}.", "success")
-        else:
-            flash(f"Restore failed: {msg}", "danger")
-        return redirect(url_for('admin.admin_console'))
-    if not filename.lower().endswith(('.db', '.sqlite')) or not _db_is_sqlite():
-        flash('Unsupported backup format for this database.', 'danger')
-        return redirect(url_for('admin.admin_console'))
-    db_path = os.path.join(os.path.dirname(os.path.abspath(current_app.root_path)), 'instance', 'institute.db')
-    ok, msg = restore_sqlite(backup_path, db_path)
-    if not ok:
-        flash(f'Restore failed: {msg}', 'danger')
-        return redirect(url_for('admin.admin_console'))
-    _audit_admin_action('RESTORE', 'Database', None, {'filename': filename})
-    flash(f"Database restored from: {filename}. Restarting app...", "success")
-    return redirect(url_for('admin.admin_console'))
-
 
 # ---------------------------------------------------------------------------
 # Database Import (merge from another instance)

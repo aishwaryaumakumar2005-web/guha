@@ -42,14 +42,11 @@ def test_seats_filled_footer(admin_client):
 
 # ---- Working empty-state CTA ----
 
-def test_empty_state_cta_opens_modal(admin_client, app):
-    admin_client.post(f'/courses/delete/{_cid(app)}')
-    body = admin_client.get('/courses').get_data(as_text=True)
-    assert 'No courses added yet' in body
-    region = body.split('No courses added yet')[1].split('</div>')[0:8]
-    region = ''.join(region)
-    assert 'data-bs-target="#addCourseModal"' in region
-    assert '<a href="#"' not in region
+def test_archive_filter_keeps_course_history_visible(admin_client, app):
+    admin_client.post(f'/courses/archive/{_cid(app)}')
+    body = admin_client.get('/courses?status=Archived').get_data(as_text=True)
+    assert 'Python Programming' in body
+    assert 'Archived' in body
 
 
 # ---- GST notice plumbing + icons ----

@@ -17,12 +17,18 @@ def _ids(app):
 
 # ---- POST-only delete ----
 
-def test_course_delete_post_only(admin_client, app):
+def test_course_archive_post_only(admin_client, app):
     _, cid = _ids(app)
-    assert admin_client.get(f'/courses/delete/{cid}').status_code == 405
-    assert admin_client.post(f'/courses/delete/{cid}').status_code == 302
+    assert admin_client.get(f'/courses/archive/{cid}').status_code == 405
+    assert admin_client.post(f'/courses/archive/{cid}').status_code == 302
     with app.app_context():
-        assert Course.query.get(cid) is None
+        assert Course.query.get(cid).status == 'Archived'
+
+
+def test_legacy_admin_backup_routes_removed_in_favor_of_extras(admin_client):
+    assert admin_client.get('/admin/backup').status_code == 404
+    assert admin_client.get('/admin/backups').status_code == 404
+    assert admin_client.get('/extras/backups').status_code == 200
 
 
 # ---- GST sanitization ----

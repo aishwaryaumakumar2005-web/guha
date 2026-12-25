@@ -221,20 +221,6 @@ def edit(id):
     flash(message, "success")
     return redirect(url_for('courses.list'))
 
-@courses_bp.route('/courses/delete/<int:id>', methods=['POST'])
-@login_required
-@admin_required
-def delete(id):
-    course = Course.query.get_or_404(id)
-    course.status = 'Archived'
-    db.session.commit()
-    message = "Course archived successfully. Enrollments, exams and scores were preserved."
-    if is_ajax_request():
-        return jsonify({"success": True, "message": message}), 200
-    flash(message, "success")
-    return redirect(url_for('courses.list'))
-
-
 @courses_bp.route('/courses/<int:id>')
 @login_required
 def detail(id):

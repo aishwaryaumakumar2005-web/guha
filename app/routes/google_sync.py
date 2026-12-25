@@ -33,6 +33,41 @@ def _valid_sheet_id(value):
 def _valid_form_url(value):
     return not value or bool(re.match(r'^https://(docs\.google\.com/forms/|forms\.gle/)', value))
 
+
+def _legacy_setting(key, default=''):
+    setting = SystemSetting.query.filter_by(key=key).first()
+    return setting.value if setting and setting.value is not None else default
+
+
+def _get_sync_connection():
+    """Return the active sync config, promoting legacy settings on first use."""
+    connection = GoogleSyncConnection.query.filter_by(active=True).order_by(
+        GoogleSyncConnection.id.desc()
+    ).first()
+    if connection:
+        return connection
+
+    sheet_id = _legacy_setting('enquiry_sheet_id').strip()
+    if not sheet_id:
+        return None
+    connection = GoogleSyncConnection.query.filter_by(sheet_id=sheet_id).first()
+    if not connection:
+        try:
+            sync_limit = max(100, min(int(_legacy_setting('enquiry_sync_limit', '1000')), 10000))
+        except (TypeError, ValueError):
+            sync_limit = 1000
+        connection = GoogleSyncConnection(
+            name='Google Form Enquiries', sheet_id=sheet_id,
+            worksheet=_legacy_setting('enquiry_worksheet')[:100],
+            form_url=_legacy_setting('enquiry_form_url') or None,
+            sync_limit=sync_limit, active=True,
+        )
+        db.session.add(connection)
+    else:
+        connection.active = True
+    db.session.commit()
+    return connection
+
 def _audit(action, changes):
     db.session.add(AuditLog(user_id=current_user.id, username=current_user.username,
                             action=action, entity_type='GoogleSync', changes=json.dumps(changes, default=str)))
@@ -42,15 +77,13 @@ def _audit(action, changes):
 @admin_required
 def google_sync():
     sa_setting = SystemSetting.query.filter_by(key='sa_key').first()
-    sheet_setting = SystemSetting.query.filter_by(key='enquiry_sheet_id').first()
+    connection = _get_sync_connection()
     last_sync_setting = SystemSetting.query.filter_by(key='enquiry_last_sync').first()
-    synced_ids_setting = SystemSetting.query.filter_by(key='enquiry_synced_ids').first()
-    form_url_setting = SystemSetting.query.filter_by(key='enquiry_form_url').first()
     has_key = bool(sa_setting and sa_setting.value)
-    sheet_id = sheet_setting.value if sheet_setting else ''
-    last_sync = last_sync_setting.value if last_sync_setting else ''
-    form_url = form_url_setting.value if form_url_setting else ''
-    synced_ids = synced_ids_setting.value.split(',') if synced_ids_setting and synced_ids_setting.value else []
+    sheet_id = connection.sheet_id if connection else ''
+    form_url = connection.form_url or '' if connection else ''
+    last_sync = (connection.last_sync_at.strftime('%d %b %Y %H:%M') if connection and connection.last_sync_at
+                 else (last_sync_setting.value if last_sync_setting else ''))
     synced_enquiries = Enquiry.query.filter(Enquiry.notes.ilike('[Google Form]%')).order_by(Enquiry.id.desc()).limit(50).all()
     return render_template('google_sync.html', has_key=has_key, sheet_id=sheet_id, last_sync=last_sync,
         form_url=form_url, synced_enquiries=synced_enquiries, courses=Course.query.all(),
@@ -99,15 +132,12 @@ def google_sync_save_sheet():
         return jsonify({'error': 'Enter a valid Google Sheet ID.'}), 400
     if not _valid_form_url(form_url):
         return jsonify({'error': 'Form URL must be a Google Forms HTTPS URL.'}), 400
-    for key, val in [('enquiry_sheet_id', sheet_id), ('enquiry_form_url', form_url), ('enquiry_worksheet', worksheet), ('enquiry_sync_limit', str(sync_limit))]:
-        setting = SystemSetting.query.filter_by(key=key).first()
-        if setting: setting.value = val
-        else: db.session.add(SystemSetting(key=key, value=val))
-    db.session.commit()
+    GoogleSyncConnection.query.filter_by(active=True).update({'active': False}, synchronize_session=False)
     connection = GoogleSyncConnection.query.filter_by(sheet_id=sheet_id).first()
     if not connection:
-        connection = GoogleSyncConnection(name='Google Form Enquiries', sheet_id=sheet_id)
+        connection = GoogleSyncConnection(name='Google Form Enquiries', sheet_id=sheet_id, active=True)
         db.session.add(connection)
+    connection.active = True
     connection.worksheet = worksheet
     connection.form_url = form_url
     connection.sync_limit = sync_limit
@@ -125,19 +155,18 @@ def google_sync_status():
     except ImportError:
         return jsonify({'connected': False, 'error': 'Google Sheets integration is not installed.'}), 503
     sa_setting = SystemSetting.query.filter_by(key='sa_key').first()
-    sheet_setting = SystemSetting.query.filter_by(key='enquiry_sheet_id').first()
-    worksheet_setting = SystemSetting.query.filter_by(key='enquiry_worksheet').first()
+    connection = _get_sync_connection()
     if not (sa_setting and sa_setting.value):
         return jsonify({'connected': False, 'error': 'Service account key not found. Complete Step 1 first.'})
-    if not (sheet_setting and sheet_setting.value):
+    if not connection:
         return jsonify({'connected': False, 'error': 'Sheet ID not found. Complete Step 2 first.'})
     try:
         key_dict = json.loads(sa_setting.value)
         if 'client_email' not in key_dict:
             return jsonify({'connected': False, 'error': 'Invalid service account JSON - missing client_email field.'})
         gc = gspread.service_account_from_dict(key_dict, scopes=["https://www.googleapis.com/auth/spreadsheets.readonly"])
-        book = gc.open_by_key(sheet_setting.value)
-        sheet = book.worksheet(worksheet_setting.value) if worksheet_setting and worksheet_setting.value else book.sheet1
+        book = gc.open_by_key(connection.sheet_id)
+        sheet = book.worksheet(connection.worksheet) if connection.worksheet else book.sheet1
         headers = sheet.row_values(1)
         return jsonify({'connected': True, 'headers': headers, 'row_count': len(sheet.get_all_values())})
     except Exception as e:
@@ -150,16 +179,15 @@ def google_sync_preview():
     """Fetch a bounded preview without writing enquiries."""
     payload = request.get_json(silent=True) or {}
     mapping = payload.get('mapping') or {}
-    sheet_setting = SystemSetting.query.filter_by(key='enquiry_sheet_id').first()
+    connection = _get_sync_connection()
     sa_setting = SystemSetting.query.filter_by(key='sa_key').first()
-    if not (sa_setting and sa_setting.value and sheet_setting and sheet_setting.value):
+    if not (sa_setting and sa_setting.value and connection):
         return jsonify({'error': 'Configure credentials and a Sheet ID first.'}), 400
     try:
         import gspread
         gc = gspread.service_account_from_dict(json.loads(sa_setting.value), scopes=["https://www.googleapis.com/auth/spreadsheets.readonly"])
-        worksheet_setting = SystemSetting.query.filter_by(key='enquiry_worksheet').first()
-        book = gc.open_by_key(sheet_setting.value)
-        ws = book.worksheet(worksheet_setting.value) if worksheet_setting and worksheet_setting.value else book.sheet1
+        book = gc.open_by_key(connection.sheet_id)
+        ws = book.worksheet(connection.worksheet) if connection.worksheet else book.sheet1
         rows = ws.get_all_records()
     except Exception as e:
         return jsonify({'error': _safe_error(e)}), 400
@@ -181,20 +209,15 @@ def google_sync_sync():
     if not isinstance(mapping, dict) or not mapping.get('name'):
         return jsonify({'error': 'Map the required Name column before syncing.'}), 400
     sa_setting = SystemSetting.query.filter_by(key='sa_key').first()
-    sheet_setting = SystemSetting.query.filter_by(key='enquiry_sheet_id').first()
-    if not (sa_setting and sa_setting.value and sheet_setting and sheet_setting.value):
+    connection = _get_sync_connection()
+    if not (sa_setting and sa_setting.value and connection):
         return jsonify({'error': 'Service account key or Sheet ID not configured'}), 400
     try:
         import gspread
         gc = gspread.service_account_from_dict(json.loads(sa_setting.value), scopes=["https://www.googleapis.com/auth/spreadsheets.readonly"])
-        worksheet_setting = SystemSetting.query.filter_by(key='enquiry_worksheet').first()
-        limit_setting = SystemSetting.query.filter_by(key='enquiry_sync_limit').first()
-        try:
-            limit = max(100, min(int(limit_setting.value) if limit_setting and limit_setting.value else 1000, 10000))
-        except (TypeError, ValueError):
-            limit = 1000
-        book = gc.open_by_key(sheet_setting.value)
-        ws = book.worksheet(worksheet_setting.value) if worksheet_setting and worksheet_setting.value else book.sheet1
+        limit = max(100, min(int(connection.sync_limit or 1000), 10000))
+        book = gc.open_by_key(connection.sheet_id)
+        ws = book.worksheet(connection.worksheet) if connection.worksheet else book.sheet1
         rows = ws.get_all_records()[:limit]
     except Exception as e:
         return jsonify({'error': _safe_error(e)}), 400
@@ -204,7 +227,6 @@ def google_sync_sync():
     skipped = 0
     invalid = []
     batch_id = uuid.uuid4().hex
-    connection = GoogleSyncConnection.query.filter_by(sheet_id=sheet_setting.value).first()
     if connection:
         connection.last_sync_status = 'running'
         connection.last_sync_error = None
@@ -213,7 +235,7 @@ def google_sync_sync():
     for row_number, r in enumerate(rows, start=2):
         source_key = str(r.get('Timestamp') or r.get('Response ID') or row_number).strip()
         row_hash = hashlib.sha256(json.dumps(r, sort_keys=True, default=str).encode()).hexdigest()
-        existing_row = GoogleSyncRow.query.filter_by(sheet_id=sheet_setting.value, source_key=source_key).first()
+        existing_row = GoogleSyncRow.query.filter_by(sheet_id=connection.sheet_id, source_key=source_key).first()
         if existing_row and existing_row.source_hash == row_hash:
             existing_row.last_seen_at = datetime.utcnow()
             skipped += 1
@@ -271,21 +293,14 @@ def google_sync_sync():
             existing_row.status = 'imported'
             existing_row.last_seen_at = datetime.utcnow()
         else:
-            db.session.add(GoogleSyncRow(sheet_id=sheet_setting.value, source_key=source_key,
+            db.session.add(GoogleSyncRow(sheet_id=connection.sheet_id, source_key=source_key,
                                          source_hash=row_hash, enquiry_id=enq.id, batch_id=batch_id))
         imported += 1
     db.session.commit()
-    now_str = datetime.utcnow().strftime('%d %b %Y %H:%M')
-    sys_setting = SystemSetting.query.filter_by(key='enquiry_last_sync').first()
-    if sys_setting:
-        sys_setting.value = now_str
-    else:
-        db.session.add(SystemSetting(key='enquiry_last_sync', value=now_str))
     _audit('SYNC', {'batch_id': batch_id, 'imported': imported, 'skipped': skipped, 'invalid': len(invalid)})
     if connection:
         connection.last_sync_at = datetime.utcnow()
         connection.last_sync_status = 'completed'
-        db.session.commit()
     db.session.commit()
     return jsonify({'status': 'ok', 'batch_id': batch_id, 'imported': imported,
                     'skipped': skipped, 'invalid': invalid}), 200

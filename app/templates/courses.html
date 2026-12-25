@@ -90,7 +90,7 @@ AI Optimize                                </button>
                                     <i class="bi bi-pencil-square me-1" aria-hidden="true">
 </i>
 Edit                                </button>
-                                <button class="btn btn-sm btn-outline-warning" onclick="confirmAction('Archive this course? Enrollments, exams and scores will be preserved.', function() { var f = document.createElement('form'); f.method = 'POST'; f.action = '{{ url_for('courses.delete', id=course.id) }}'; document.body.appendChild(f); f.submit(); })">
+                                <button class="btn btn-sm btn-outline-warning" onclick="confirmAction('Archive this course? Enrollments, exams and scores will be preserved.', function() { var f = document.createElement('form'); f.method = 'POST'; f.action = '{{ url_for('courses.archive', id=course.id) }}'; document.body.appendChild(f); f.submit(); })">
                                     <i class="bi bi-trash3-fill me-1" aria-hidden="true">
 </i>
 Archive                                </button>

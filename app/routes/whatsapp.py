@@ -1,10 +1,16 @@
 from flask import Blueprint, request, jsonify, flash, redirect, url_for, current_app
 from flask_login import login_required
-from app.helpers import admin_required
+from app.helpers import admin_required, protect_admin_post
 
 whatsapp_bp = Blueprint('whatsapp', __name__)
 
-@whatsapp_bp.route('/api/whatsapp/fee-reminders')
+
+@whatsapp_bp.before_request
+def protect_whatsapp_posts():
+    if request.endpoint != 'whatsapp.wa_birthday_wish':
+        protect_admin_post()
+
+@whatsapp_bp.route('/api/whatsapp/fee-reminders', methods=['POST'])
 @login_required
 @admin_required
 def wa_fee_reminders():
@@ -33,7 +39,7 @@ def wa_birthday_wish():
         return jsonify(result)
     return jsonify(current_app.messenger.batch_birthday_wishes())
 
-@whatsapp_bp.route('/api/whatsapp/attendance-alerts')
+@whatsapp_bp.route('/api/whatsapp/attendance-alerts', methods=['POST'])
 @login_required
 @admin_required
 def wa_attendance_alerts():

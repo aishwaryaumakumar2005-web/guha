@@ -1,7 +1,9 @@
 import os
 import uuid
 from functools import wraps
-from flask import request, redirect, url_for, flash, current_app
+import secrets
+from flask import request, redirect, url_for, flash, current_app, session, abort
+from flask_login import current_user
 from flask_login import current_user
 from app.extensions import db
 
@@ -11,6 +13,16 @@ ALLOWED_PHOTO_EXT = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
 # funding). Pages show "latest N of M" with a nudge to the filters instead
 # of loading unbounded tables into the DOM.
 FINANCE_LIST_LIMIT = 200
+
+
+def protect_admin_post():
+    """Validate the session Admin CSRF token for POSTs on admin tools."""
+    if request.method != 'POST' or current_app.testing or not current_user.is_authenticated:
+        return
+    expected = session.get('admin_csrf_token')
+    submitted = request.form.get('admin_csrf_token') or request.headers.get('X-CSRFToken')
+    if not expected or not submitted or not secrets.compare_digest(submitted, expected):
+        abort(400, description='Invalid admin security token.')
 
 
 def save_photo_data(file_storage, max_mb=4):

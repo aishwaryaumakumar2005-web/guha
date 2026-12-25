@@ -3,12 +3,17 @@ import hmac
 from datetime import datetime
 from flask import Blueprint, request, jsonify, flash, redirect, url_for, current_app
 from flask_login import login_required, current_user
-from app.helpers import admin_required
+from app.helpers import admin_required, protect_admin_post
 from app.extensions import db
 from app.models import Notification
 from app.services.audit_service import record_audit_event
 
 notifications_bp = Blueprint('notifications', __name__)
+
+
+@notifications_bp.before_request
+def protect_notification_posts():
+    protect_admin_post()
 
 _INSECURE_CRON_SECRETS = {
     '', 'change-me-in-production', 'your-cron-secret-here',
@@ -44,7 +49,7 @@ def _run_cron_job(channel, runner):
     record_audit_event('NOTIFY', 'NotificationRun', changes={'channel': channel, 'results': results})
     return jsonify({'status': 'ok', 'results': results, 'completed_at': datetime.utcnow().isoformat()})
 
-@notifications_bp.route('/api/notify/attendance')
+@notifications_bp.route('/api/notify/attendance', methods=['POST'])
 @login_required
 @admin_required
 def notify_attendance():
@@ -52,7 +57,7 @@ def notify_attendance():
     flash(f'Low attendance check complete. {count} alert(s) sent.', 'success')
     return redirect(url_for('admin.admin_console'))
 
-@notifications_bp.route('/api/notify/fees')
+@notifications_bp.route('/api/notify/fees', methods=['POST'])
 @login_required
 @admin_required
 def notify_fees():
@@ -60,7 +65,7 @@ def notify_fees():
     flash(f'Fee due check complete. {count} reminder(s) sent.', 'success')
     return redirect(url_for('admin.admin_console'))
 
-@notifications_bp.route('/api/notify/enquiries')
+@notifications_bp.route('/api/notify/enquiries', methods=['POST'])
 @login_required
 @admin_required
 def notify_enquiries():
@@ -68,7 +73,7 @@ def notify_enquiries():
     flash(f'Enquiry follow-up check complete. {count} follow-up(s) sent.', 'success')
     return redirect(url_for('admin.admin_console'))
 
-@notifications_bp.route('/api/notify/all')
+@notifications_bp.route('/api/notify/all', methods=['POST'])
 @login_required
 @admin_required
 def notify_all():

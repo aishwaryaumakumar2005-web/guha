@@ -525,16 +525,11 @@
                 </div>
                 <div class="col-lg-5 mb-4">
                     <div class="glass-card p-4 border border-rose border-opacity-25" style="background: rgba(25, 65, 100, 0.65); border-left: 4px solid var(--accent-rose);">
-                        <h4 class="mb-2 fw-bold" style="color: #ffffff;"><i class="bi bi-database-gear me-2" style="color: #ffffff;"></i>Backup operations</h4>
-                        <p class="small mb-3" style="color: #ffffff !important;">Backup, import, or reset the entire database.</p>
+                        <h4 class="mb-2 fw-bold" style="color: #ffffff;"><i class="bi bi-database-gear me-2" style="color: #ffffff;"></i>Database maintenance</h4>
+                        <p class="small mb-3" style="color: #ffffff !important;">Import data or reset the application database.</p>
                         <div class="d-flex gap-2 mb-3">
-                            <a href="{{ url_for('admin.create_backup') }}" class="btn btn-sm btn-outline-premium flex-fill"><i class="bi bi-download me-1"></i>Create backup</a>
                             <a href="{{ url_for('admin.import_database') }}" class="btn btn-sm btn-outline-info flex-fill text-white fw-bold" style="background:rgba(27, 110, 243,0.2);border:1px solid rgba(27, 110, 243,0.5);"><i class="bi bi-upload me-1"></i>Import</a>
                             <a href="{{ url_for('admin.audit_log') }}" class="btn btn-sm flex-fill text-white fw-bold" style="background:rgba(255,193,7,0.15);border:1px solid rgba(255,193,7,0.4);"><i class="bi bi-journal-text me-1"></i>Audit Log</a>
-                        </div>
-                        <div class="mt-3">
-                            <div class="d-flex justify-content-between align-items-center mb-2"><strong class="text-white">Existing backups</strong><button type="button" class="btn btn-sm btn-outline-light" onclick="loadAdminBackups()">Refresh</button></div>
-                            <div id="admin-backup-list" class="small text-white-50">Click Refresh to load backup metadata.</div>
                         </div>
                         <hr class="border-secondary opacity-25 my-3">
                         <form action="{{ url_for('admin.admin_console') }}" method="POST" onsubmit="return confirm('WARNING: This will wipe out all current students, tutors, courses, fee structures, and attendance records! Do you want to proceed with factory resetting the system?')">
@@ -697,30 +692,26 @@
                     <div class="glass-card p-4 mb-4 border border-info border-opacity-25" style="background: rgba(27, 110, 243,0.06);">
                         <h5 class="fw-bold mb-3" style="color: #ffffff !important;"><i class="bi bi-bell-fill me-2" style="color: #ffffff !important;"></i>Run Notifications Now</h5>
                         <p class="small mb-3" style="color: #ffffff !important; opacity:0.8;">Check for low attendance, fee due balances, and stale enquiries — email alerts will be dispatched immediately.</p>
-                        <form action="{{ url_for('admin.admin_console') }}" method="POST">
-                            <input type="hidden" name="action" value="run_notifications">
+                        <form action="{{ url_for('notifications.notify_all') }}" method="POST">
                             <button type="submit" class="btn btn-premium w-100"><i class="bi bi-lightning-fill me-2"></i>Run All Checks</button>
                         </form>
                         <div class="d-flex gap-2 mt-3">
-                            <a href="{{ url_for('notifications.notify_attendance') }}" class="btn btn-sm btn-outline-info flex-fill">Attendance</a>
-                            <a href="{{ url_for('notifications.notify_fees') }}" class="btn btn-sm btn-outline-info flex-fill">Fees</a>
-                            <a href="{{ url_for('notifications.notify_enquiries') }}" class="btn btn-sm btn-outline-info flex-fill">Enquiries</a>
+                            <form action="{{ url_for('notifications.notify_attendance') }}" method="POST" class="flex-fill"><button type="submit" class="btn btn-sm btn-outline-info w-100">Attendance</button></form>
+                            <form action="{{ url_for('notifications.notify_fees') }}" method="POST" class="flex-fill"><button type="submit" class="btn btn-sm btn-outline-info w-100">Fees</button></form>
+                            <form action="{{ url_for('notifications.notify_enquiries') }}" method="POST" class="flex-fill"><button type="submit" class="btn btn-sm btn-outline-info w-100">Enquiries</button></form>
                         </div>
                         <small class="d-block mt-3 text-white-50" style="opacity:0.6;"><i class="bi bi-clock-history me-1"></i>For automation, set a cron job to call <code>/api/cron/notify?key=YOUR_SECRET</code></small>
                     </div>
                     <!-- Bulk WhatsApp Campaigns -->
                     <div class="glass-card p-4 mb-4 border border-success border-opacity-25" style="background: rgba(37,211,102,0.06);">
                         <h5 class="fw-bold mb-3" style="color: #ffffff !important;"><i class="bi bi-lightning-fill me-2" style="color: #25D366 !important;"></i>Bulk WhatsApp Campaigns</h5>
-                        <form action="{{ url_for('admin.admin_console') }}" method="POST" class="mb-3">
-                            <input type="hidden" name="action" value="whatsapp_fee_reminders">
+                        <form action="{{ url_for('whatsapp.wa_fee_reminders') }}" method="POST" class="mb-3">
                             <button type="submit" class="btn btn-success w-100 mb-2" style="background:#25D366;border:none;"><i class="bi bi-currency-rupee me-2"></i>Send Fee Reminders</button>
                         </form>
-                        <form action="{{ url_for('admin.admin_console') }}" method="POST" class="mb-3">
-                            <input type="hidden" name="action" value="whatsapp_attendance_alerts">
+                        <form action="{{ url_for('whatsapp.wa_attendance_alerts') }}" method="POST" class="mb-3">
                             <button type="submit" class="btn btn-success w-100 mb-2" style="background:#128C7E;border:none;"><i class="bi bi-bar-chart me-2"></i>Send Attendance Alerts</button>
                         </form>
-                        <form action="{{ url_for('admin.admin_console') }}" method="POST">
-                            <input type="hidden" name="action" value="whatsapp_exam_schedule">
+                        <form action="{{ url_for('whatsapp.wa_exam_schedule') }}" method="POST">
                             <div class="row g-2 mb-2">
                                 <div class="col-6">
                                     <select class="form-select form-select-sm" name="exam_course_id">
@@ -738,26 +729,23 @@
                     <!-- Bulk SMS Campaigns -->
                     <div class="glass-card p-4 border border-info border-opacity-25" style="background: rgba(27, 110, 243,0.06);">
                         <h5 class="fw-bold mb-3" style="color: #ffffff !important;"><i class="bi bi-lightning-fill me-2" style="color: #1b6ef3 !important;"></i>Bulk SMS Campaigns</h5>
-                        <form action="{{ url_for('admin.admin_console') }}" method="POST" class="mb-3">
-                            <input type="hidden" name="action" value="sms_fee_reminders">
+                        <form action="{{ url_for('sms.sms_fee_reminders') }}" method="POST" class="mb-3">
                             <button type="submit" class="btn w-100 mb-2" style="background:#1b6ef3;border:none;color:#000;"><i class="bi bi-currency-rupee me-2"></i>Send Fee Reminders</button>
                         </form>
-                        <form action="{{ url_for('admin.admin_console') }}" method="POST" class="mb-3">
-                            <input type="hidden" name="action" value="sms_attendance_alerts">
+                        <form action="{{ url_for('sms.sms_attendance_alerts') }}" method="POST" class="mb-3">
                             <button type="submit" class="btn w-100 mb-2" style="background:#1545b2;border:none;color:#fff;"><i class="bi bi-bar-chart me-2"></i>Send Attendance Alerts</button>
                         </form>
-                        <form action="{{ url_for('admin.admin_console') }}" method="POST">
-                            <input type="hidden" name="action" value="sms_exam_schedule">
+                        <form action="{{ url_for('sms.sms_exam_schedule') }}" method="POST">
                             <div class="row g-2 mb-2">
                                 <div class="col-6">
-                                    <select class="form-select form-select-sm" name="sms_exam_course_id">
+                                    <select class="form-select form-select-sm" name="exam_course_id">
                                         <option value="">All Courses</option>
                                         {% for c in courses %}<option value="{{ c.id }}">{{ c.code }}</option>{% endfor %}
                                     </select>
                                 </div>
-                                <div class="col-6"><input type="date" class="form-control form-select-sm" name="sms_exam_date" required></div>
-                                <div class="col-6"><input type="text" class="form-control form-select-sm" name="sms_exam_time" placeholder="10:00 AM" value="10:00 AM"></div>
-                                <div class="col-6"><input type="text" class="form-control form-select-sm" name="sms_exam_venue" placeholder="Main Campus" value="Main Campus"></div>
+                                <div class="col-6"><input type="date" class="form-control form-select-sm" name="exam_date" required></div>
+                                <div class="col-6"><input type="text" class="form-control form-select-sm" name="exam_time" placeholder="10:00 AM" value="10:00 AM"></div>
+                                <div class="col-6"><input type="text" class="form-control form-select-sm" name="exam_venue" placeholder="Main Campus" value="Main Campus"></div>
                             </div>
                             <button type="submit" class="btn w-100" style="background:#0055aa;border:none;color:#fff;"><i class="bi bi-calendar-event me-2"></i>Send Exam Schedule</button>
                         </form>
@@ -1136,23 +1124,12 @@ function previewInvoiceSettings() {
     preview.hidden = false;
 }
 
-function loadAdminBackups() {
-    var list = document.getElementById('admin-backup-list');
-    list.textContent = 'Loading backup metadata...';
-    fetch('{{ url_for("admin.list_backups") }}').then(function(r) { return r.json(); }).then(function(files) {
-        if (!files.length) { list.textContent = 'No backups found.'; return; }
-        list.innerHTML = files.map(function(f) {
-            return '<div class="d-flex justify-content-between align-items-center border-bottom border-secondary py-2"><span>' + f.name + ' <small>(' + f.size + ', ' + f.modified + ')</small></span><span class="text-warning">Restore requires confirmation</span></div>';
-        }).join('');
-    }).catch(function() { list.textContent = 'Unable to load backups.'; });
-}
-
 updateGstSummary();
 
 // Add the admin CSRF token to normal forms and AJAX requests on this page.
 (function() {
     var token = '{{ admin_csrf_token }}';
-    document.querySelectorAll('form[action*="admin"]').forEach(function(form) {
+    document.querySelectorAll('form').forEach(function(form) {
         if (!form.querySelector('input[name="admin_csrf_token"]')) {
             var input = document.createElement('input');
             input.type = 'hidden'; input.name = 'admin_csrf_token'; input.value = token;
