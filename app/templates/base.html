@@ -298,7 +298,7 @@ Reports</span>
                         <span>Admin Console</span>
                         <span class="nav-badge">{{ admin_count }}</span>
                     </a>
-                    <a href="{{ url_for('google_sync.google_sync') }}" class="nav-item-link {% if request.path == '/google-sync' %}active{% endif %}">
+                    <a href="{{ url_for('google_sync.google_sync') }}" hx-boost="false" class="nav-item-link {% if request.path == '/google-sync' %}active{% endif %}">
                         <span class="nav-icon"><i class="bi bi-google"></i></span>
                         <span>Google Sync</span>
                     </a>
