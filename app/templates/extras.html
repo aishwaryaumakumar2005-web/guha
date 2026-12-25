@@ -631,7 +631,11 @@
                         <label class="form-check-label text-warning small fw-semibold" for="autoRestoreCheck">
                             Restore database immediately after upload
                         </label>
-                        <div class="small text-white-50 ms-4" style="font-size:0.75rem;">If unchecked, file will only be saved to the backups directory for later use.</div>
+                        <div class="small text-white-50 ms-4" style="font-size:0.75rem;">If checked, type RESTORE below to confirm. If unchecked, the file is saved for later use.</div>
+                    </div>
+                    <div class="mt-3">
+                        <label class="form-label text-white small fw-semibold" for="uploadRestoreConfirm">Restore confirmation</label>
+                        <input type="text" name="confirm_restore" id="uploadRestoreConfirm" class="form-control" autocomplete="off" placeholder="Type RESTORE to confirm">
                     </div>
                 </div>
                 <div class="modal-footer border-top border-secondary border-opacity-25">
@@ -863,7 +867,8 @@ function executeRestore() {
 
     fetch(url, {
         method: 'POST',
-        headers: { 'X-Requested-With': 'fetch' }
+        headers: { 'X-Requested-With': 'fetch', 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: new URLSearchParams({ confirm_restore: 'RESTORE' })
     })
     .then(function(r) { return r.json(); })
     .then(function(res) {

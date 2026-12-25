@@ -3,7 +3,7 @@ from flask_login import login_required, current_user
 from app.extensions import db
 from app.models import Student, Course, Tutor, Attendance, student_courses, ensure_enrolled_on, stamp_agreed_dues
 from app.models.course import course_has_capacity
-from app.helpers import admin_required, cell_text, commit_with_retry, is_ajax_request, save_photo_data, staff_can_view_student, get_gst_rates
+from app.helpers import admin_required, cell_text, commit_with_retry, is_ajax_request, save_photo_data, staff_can_view_student, get_gst_rates, operation_admin
 from sqlalchemy.exc import IntegrityError
 from app.forms import StudentForm
 from datetime import date
@@ -112,7 +112,7 @@ def list():
         edit_student_id = request.form.get('edit_student_id', type=int)
         if edit_student_id:
             return edit(edit_student_id)
-        if current_user.role not in ('Admin', 'Operation'):
+        if not operation_admin():
             if is_ajax_request():
                 return jsonify({"success": False, "errors": ["Only admins can add students"]}), 403
             flash("Only admins can add students", 'danger')

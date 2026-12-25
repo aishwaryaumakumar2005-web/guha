@@ -8,7 +8,7 @@ from flask_login import login_required, current_user
 from app.extensions import db
 from app.models import (Student, Course, Attendance, AuditLog, Enquiry,
                         LifecycleAck, student_courses)
-from app.helpers import admin_required, staff_can_view_student
+from app.helpers import admin_required, staff_can_view_student, operation_admin
 
 student_lifecycle_bp = Blueprint('student_lifecycle', __name__)
 
@@ -296,7 +296,7 @@ def _derive_bucket(student, enrollments, att, thresholds=None):
 @student_lifecycle_bp.route('/students/lifecycle')
 @login_required
 def lifecycle():
-    is_admin = current_user.role in ('Admin', 'Operation')
+    is_admin = operation_admin()
     filter_key = request.args.get('filter', 'all')
     if filter_key not in FILTERS:
         filter_key = 'all'
@@ -595,7 +595,7 @@ def detail(sid):
         'ack': ack_payload,
         'enquiry': enquiry_payload,
         'activity': activity,
-        'is_admin': current_user.role in ('Admin', 'Operation'),
+        'is_admin': operation_admin(),
     })
 
 

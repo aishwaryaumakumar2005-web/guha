@@ -73,8 +73,15 @@ def admin_required(f):
 
 
 def operation_admin():
-    """Whether the signed-in user has admin-level access in business domains."""
-    return current_user.is_authenticated and current_user.role in ('Admin', 'Operation', 'Operator')
+    """Whether the signed-in user has admin-level access in business domains.
+
+    Keep the legacy ``Operator`` spelling aligned with ``Operation``. Admin
+    console, Extras, and Google Sync restrictions are still enforced separately
+    by :func:`admin_required`.
+    """
+    return current_user.is_authenticated and str(current_user.role or '').strip().lower() in {
+        'admin', 'operation', 'operator'
+    }
 
 
 def is_ajax_request():

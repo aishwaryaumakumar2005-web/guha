@@ -4,7 +4,7 @@ from flask import Blueprint, render_template, request, jsonify, redirect, url_fo
 from flask_login import login_required, current_user
 from app.extensions import db
 from app.models import User, Student, Tutor, Course, Enquiry, FeeRecord, Attendance, LeaveRequest, Exam, Task, AuditLog, student_courses
-from app.helpers import admin_required, get_gst_rates, is_ajax_request
+from app.helpers import admin_required, get_gst_rates, is_ajax_request, operation_admin
 from app.services.account_service import (compute_account_summary,
                                           agreed_enrollment_items_bulk,
                                           student_refunded_totals_bulk,
@@ -654,7 +654,7 @@ def dashboard():
         staff_today_exams=staff_today_exams, staff_attendance_done=staff_attendance_done,
         account_balances=_safe(
             'account_balances',
-            lambda: (compute_account_summary() if current_user.role in ('Admin', 'Operation') else []),
+            lambda: (compute_account_summary() if operation_admin() else []),
             []))
 
 @dashboard_bp.route('/api/dashboard/fee-chart')

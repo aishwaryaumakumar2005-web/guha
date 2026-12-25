@@ -4,7 +4,7 @@ from flask import Blueprint, current_app, render_template, request, jsonify, red
 from flask_login import login_required, current_user
 from app.extensions import db
 from app.models import FeeRecord, Student, Tutor, student_courses
-from app.helpers import admin_required
+from app.helpers import admin_required, operation_admin
 
 accounting_bp = Blueprint('accounting', __name__)
 
@@ -28,7 +28,7 @@ def download_invoice(fee_id):
             # Do not disclose whether an out-of-scope receipt exists.
             from flask import abort
             abort(404)
-    elif current_user.role not in ('Admin', 'Operation'):
+    elif not operation_admin():
         from flask import abort
         abort(403)
     try:

@@ -4,7 +4,7 @@ import os
 from flask_login import login_required, current_user
 from app.extensions import db
 from app.models import FeeRecord, Student, Course, SystemSetting, Tutor, student_courses, Company
-from app.helpers import admin_required, get_gst_rates, is_ajax_request, FINANCE_LIST_LIMIT
+from app.helpers import admin_required, get_gst_rates, is_ajax_request, FINANCE_LIST_LIMIT, operation_admin
 from app.forms import FeeForm
 from app.services.account_service import compute_account_summary, ensure_default_companies, company_bill_name, agreed_enrollment_items, agreed_enrollment_items_bulk, snapshot_company_id, student_refunded_total, student_refunded_totals_bulk, _item_current_due, _billable_months
 from sqlalchemy.orm import subqueryload
@@ -104,7 +104,7 @@ def list():
     
     # Handle POST (add fee) - only for admin
     if request.method == 'POST':
-        if current_user.role not in ('Admin', 'Operation'):
+        if not operation_admin():
             if is_ajax_request():
                 return jsonify({"success": False, "errors": ["Only admins can add fee records"]}), 403
             flash("Only admins can add fee records", 'danger')
@@ -370,7 +370,7 @@ def list():
         to_date=to_date.isoformat() if to_date else '',
         kpi=kpi,
         today=today, is_staff=(current_user.role == 'Staff'),
-        account_balances=(compute_account_summary() if current_user.role in ('Admin', 'Operation') else [])
+        account_balances=(compute_account_summary() if operation_admin() else [])
     )
 
 @fees_bp.route('/fees/receipt/<int:id>')

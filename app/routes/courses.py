@@ -6,7 +6,7 @@ from app.models import (
     McqAttempt, McqQuestion, student_courses, Tutor,
     tutor_courses, Company,
 )
-from app.helpers import admin_required, get_gst_rates, is_ajax_request
+from app.helpers import admin_required, get_gst_rates, is_ajax_request, operation_admin
 from app.forms import CourseForm
 from sqlalchemy.orm import joinedload
 from datetime import date
@@ -33,7 +33,7 @@ def _parse_capacity(raw):
 def list():
     # Handle POST (add course) - only for admin
     if request.method == 'POST':
-        if current_user.role not in ('Admin', 'Operation'):
+        if not operation_admin():
             if is_ajax_request():
                 return jsonify({"success": False, "errors": ["Only admins can add courses"]}), 403
             flash("Only admins can add courses", 'danger')

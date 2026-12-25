@@ -16,6 +16,7 @@ from app.models import (
     Expense, ExpenseCategory, Exam, Task, AuditLog, student_courses, tutor_courses
 )
 from app.helpers import admin_required, get_backup_dir
+from app.services.backup_service import dump_postgres as _dump_postgres, restore_json as _restore_from_json, restore_sqlite
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -44,82 +45,6 @@ def _get_db_type_and_label():
         except Exception:
             return 'PostgreSQL', 'PostgreSQL Cloud Database'
     return 'SQLAlchemy', 'Relational Database'
-
-
-def _json_safe(value):
-    if isinstance(value, (datetime, date)):
-        return value.isoformat()
-    if isinstance(value, Decimal):
-        return float(value)
-    if isinstance(value, bytes):
-        return value.decode('utf-8', errors='replace')
-    if isinstance(value, (int, float, str, bool)) or value is None:
-        return value
-    return str(value)
-
-
-def _dump_postgres(backup_path):
-    """Create a Postgres backup. Tries pg_dump first, falls back to a JSON dump."""
-    db_uri = current_app.config.get('SQLALCHEMY_DATABASE_URI') or ''
-    try:
-        import subprocess
-        env = dict(os.environ)
-        result = subprocess.run(
-            ['pg_dump', db_uri, '-f', backup_path],
-            capture_output=True, text=True, timeout=180, env=env
-        )
-        if result.returncode == 0 and os.path.exists(backup_path) and os.path.getsize(backup_path) > 0:
-            return True, None
-        fallback_err = (result.stderr or 'pg_dump failed').strip()[-500:]
-    except Exception as e:
-        fallback_err = f'pg_dump unavailable: {e}'
-    try:
-        from sqlalchemy import inspect
-        insp = inspect(db.engine)
-        tables = insp.get_table_names()
-        data = {}
-        for t in tables:
-            cols = [c['name'] for c in insp.get_columns(t)]
-            rows = db.session.execute(db.text(f'SELECT * FROM "{t}"')).fetchall()
-            data[t] = [dict(zip(cols, [_json_safe(v) for v in row])) for row in rows]
-        with open(backup_path, 'w', encoding='utf-8') as f:
-            json.dump(data, f, indent=1)
-        return True, None
-    except Exception as e:
-        return False, f'{fallback_err}; JSON dump also failed: {e}'
-
-
-def _restore_from_json(backup_path):
-    """Restore a JSON dump. Deletes existing rows and re-inserts the snapshot."""
-    try:
-        from sqlalchemy import inspect, text
-        with open(backup_path, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-        insp = inspect(db.engine)
-        tables = insp.get_table_names()
-        with db.engine.begin() as conn:
-            if _db_is_sqlite():
-                conn.execute(text('PRAGMA foreign_keys = OFF'))
-            else:
-                conn.execute(text('SET session_replication_role = replica'))
-            for t in tables:
-                if t in data:
-                    conn.execute(text(f'DELETE FROM "{t}"'))
-            for t, rows in data.items():
-                if t not in tables or not rows:
-                    continue
-                cols = list(rows[0].keys())
-                placeholders = ', '.join([':' + c for c in cols])
-                stmt = text(f'INSERT INTO "{t}" ({", ".join(cols)}) VALUES ({placeholders})')
-                for row in rows:
-                    conn.execute(stmt, row)
-            if _db_is_sqlite():
-                conn.execute(text('PRAGMA foreign_keys = ON'))
-            else:
-                conn.execute(text('SET session_replication_role = default'))
-        return True, None
-    except Exception as e:
-        return False, str(e)
 
 
 def _get_backup_list():
@@ -410,7 +335,7 @@ def delete_backup(filename):
     return redirect(url_for('extras.extras'))
 
 
-@extras_bp.route('/extras/backup/restore/<path:filename>', methods=['POST', 'GET'])
+@extras_bp.route('/extras/backup/restore/<path:filename>', methods=['POST'])
 @login_required
 @admin_required
 def restore_backup(filename):
@@ -419,10 +344,17 @@ def restore_backup(filename):
     backup_path = os.path.join(backup_dir, clean_name)
     is_ajax = request.headers.get('X-Requested-With') in ('fetch', 'XMLHttpRequest') or request.is_json
 
-    if not os.path.exists(backup_path):
+    if not os.path.exists(backup_path) or not os.path.isfile(backup_path):
         msg = "Backup file not found."
         if is_ajax:
             return jsonify({'success': False, 'message': msg}), 404
+        flash(msg, "danger")
+        return redirect(url_for('extras.extras'))
+
+    if request.form.get('confirm_restore') != 'RESTORE':
+        msg = "Type RESTORE to confirm this destructive action."
+        if is_ajax:
+            return jsonify({'success': False, 'message': msg}), 400
         flash(msg, "danger")
         return redirect(url_for('extras.extras'))
 
@@ -449,14 +381,14 @@ def restore_backup(filename):
             return redirect(url_for('extras.extras'))
 
         db_path = os.path.join(os.path.dirname(os.path.abspath(current_app.root_path)), 'instance', 'institute.db')
-        try:
-            shutil.copy2(backup_path, db_path)
+        ok, restore_error = restore_sqlite(backup_path, db_path)
+        if ok:
             succ_msg = f"Database restored from: {clean_name}."
             if is_ajax:
                 return jsonify({'success': True, 'message': succ_msg})
             flash(succ_msg, "success")
-        except Exception as e:
-            err_msg = f"Restore failed: {e}"
+        else:
+            err_msg = f"Restore failed: {restore_error}"
             if is_ajax:
                 return jsonify({'success': False, 'message': err_msg}), 500
             flash(err_msg, "danger")
@@ -502,6 +434,9 @@ def upload_backup():
 
     should_restore = request.form.get('auto_restore') == '1'
     if should_restore:
+        if request.form.get('confirm_restore') != 'RESTORE':
+            flash('Type RESTORE to confirm the database replacement. The uploaded file was saved but not restored.', 'danger')
+            return redirect(url_for('extras.extras'))
         if ext == '.json':
             ok, msg = _restore_from_json(save_path)
             if ok:
@@ -510,11 +445,11 @@ def upload_backup():
                 flash(f'Backup uploaded, but restore failed: {msg}', 'danger')
         elif ext in ('.db', '.sqlite') and _db_is_sqlite():
             db_path = os.path.join(os.path.dirname(os.path.abspath(current_app.root_path)), 'instance', 'institute.db')
-            try:
-                shutil.copy2(save_path, db_path)
+            ok, restore_error = restore_sqlite(save_path, db_path)
+            if ok:
                 flash(f'Backup uploaded and restored successfully: {save_name}', 'success')
-            except Exception as e:
-                flash(f'Backup uploaded, but restore failed: {e}', 'danger')
+            else:
+                flash(f'Backup uploaded, but restore failed: {restore_error}', 'danger')
         else:
             flash(f'Backup uploaded as {save_name}. Direct restore skipped due to engine difference.', 'warning')
     else:
