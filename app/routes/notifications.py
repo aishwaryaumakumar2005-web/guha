@@ -1,12 +1,48 @@
 import os
+import hmac
 from datetime import datetime
 from flask import Blueprint, request, jsonify, flash, redirect, url_for, current_app
 from flask_login import login_required, current_user
 from app.helpers import admin_required
 from app.extensions import db
 from app.models import Notification
+from app.services.audit_service import record_audit_event
 
 notifications_bp = Blueprint('notifications', __name__)
+
+_INSECURE_CRON_SECRETS = {
+    '', 'change-me-in-production', 'your-cron-secret-here',
+    'your-cron-secret-here-change-this',
+    'your-cron-secret-here-change-this-to-something-random',
+}
+
+
+def _cron_authorized():
+    configured = (os.environ.get('CRON_SECRET') or '').strip()
+    if configured.lower() in _INSECURE_CRON_SECRETS:
+        current_app.logger.error('Scheduled notification endpoint is disabled: CRON_SECRET is missing or a placeholder.')
+        return False, True
+
+    supplied = request.headers.get('X-Cron-Secret', '').strip()
+    authorization = request.headers.get('Authorization', '')
+    if not supplied and authorization.lower().startswith('bearer '):
+        supplied = authorization[7:].strip()
+    # Keep the existing query parameter working while deployments migrate to a
+    # request header, which avoids exposing the secret in routine URL logs.
+    if not supplied:
+        supplied = (request.args.get('key') or '').strip()
+    return bool(supplied) and hmac.compare_digest(supplied, configured), False
+
+
+def _run_cron_job(channel, runner):
+    allowed, unavailable = _cron_authorized()
+    if unavailable:
+        return jsonify({'error': 'Scheduled notifications are disabled until a strong CRON_SECRET is configured.'}), 503
+    if not allowed:
+        return jsonify({'error': 'Invalid or missing secret key'}), 403
+    results = runner()
+    record_audit_event('NOTIFY', 'NotificationRun', changes={'channel': channel, 'results': results})
+    return jsonify({'status': 'ok', 'results': results, 'completed_at': datetime.utcnow().isoformat()})
 
 @notifications_bp.route('/api/notify/attendance')
 @login_required
@@ -37,20 +73,17 @@ def notify_enquiries():
 @admin_required
 def notify_all():
     results = current_app.notifier.run_all_checks()
+    record_audit_event('NOTIFY', 'NotificationRun', changes={'channel': 'email', 'results': results})
     flash(f"All checks complete. {sum(results.values())} notification(s) sent.", 'success')
     return redirect(url_for('admin.admin_console'))
 
 @notifications_bp.route('/api/cron/notify')
 def cron_notify():
-    if request.args.get('key', '') != (os.environ.get('CRON_SECRET', '') or 'change-me-in-production'):
-        return jsonify({'error': 'Invalid or missing secret key'}), 403
-    return jsonify({'status': 'ok', 'results': current_app.notifier.run_all_checks()})
+    return _run_cron_job('email', current_app.notifier.run_all_checks)
 
 @notifications_bp.route('/api/cron/whatsapp')
 def cron_whatsapp():
-    if request.args.get('key', '') != (os.environ.get('CRON_SECRET', '') or 'change-me-in-production'):
-        return jsonify({'error': 'Invalid or missing secret key'}), 403
-    return jsonify({'status': 'ok', 'results': current_app.messenger.run_all_batches()})
+    return _run_cron_job('whatsapp', current_app.messenger.run_all_batches)
 
 @notifications_bp.route('/notifications/<int:id>/read', methods=['POST'])
 @login_required

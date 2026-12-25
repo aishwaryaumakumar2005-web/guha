@@ -17,6 +17,7 @@ from app.models import (
 )
 from app.helpers import admin_required, get_backup_dir
 from app.services.backup_service import dump_postgres as _dump_postgres, restore_json as _restore_from_json, restore_sqlite
+from app.services.audit_service import record_audit_event
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -277,6 +278,7 @@ def create_backup():
         backup_path = os.path.join(backup_dir, backup_name)
         try:
             shutil.copy2(db_path, backup_path)
+            record_audit_event('BACKUP', 'DatabaseBackup', changes={'filename': backup_name, 'format': 'sqlite'})
             return finish(True, f'Database backup created: {backup_name}', backup_name)
         except Exception as e:
             return finish(False, f'Backup failed: {e}')
@@ -287,6 +289,7 @@ def create_backup():
     ok, msg = _dump_postgres(backup_path)
     if not ok:
         return finish(False, f'Backup failed: {msg}')
+    record_audit_event('BACKUP', 'DatabaseBackup', changes={'filename': backup_name, 'format': 'json'})
     return finish(True, f'Database backup created: {backup_name}', backup_name)
 
 
@@ -322,6 +325,7 @@ def delete_backup(filename):
 
     try:
         os.remove(file_path)
+        record_audit_event('DELETE', 'DatabaseBackup', changes={'filename': clean_name})
         msg = f"Backup '{clean_name}' deleted successfully."
         if is_ajax:
             return jsonify({'success': True, 'message': msg})
@@ -361,6 +365,7 @@ def restore_backup(filename):
     if clean_name.endswith('.json'):
         ok, msg = _restore_from_json(backup_path)
         if ok:
+            record_audit_event('RESTORE', 'Database', changes={'filename': clean_name, 'format': 'json'})
             succ_msg = f"Database restored successfully from: {clean_name}"
             if is_ajax:
                 return jsonify({'success': True, 'message': succ_msg})
@@ -383,6 +388,7 @@ def restore_backup(filename):
         db_path = os.path.join(os.path.dirname(os.path.abspath(current_app.root_path)), 'instance', 'institute.db')
         ok, restore_error = restore_sqlite(backup_path, db_path)
         if ok:
+            record_audit_event('RESTORE', 'Database', changes={'filename': clean_name, 'format': 'sqlite'})
             succ_msg = f"Database restored from: {clean_name}."
             if is_ajax:
                 return jsonify({'success': True, 'message': succ_msg})
@@ -432,6 +438,8 @@ def upload_backup():
         flash(f'Failed to save uploaded file: {e}', 'danger')
         return redirect(url_for('extras.extras'))
 
+    record_audit_event('UPLOAD', 'DatabaseBackup', changes={'filename': save_name, 'format': ext.lstrip('.')})
+
     should_restore = request.form.get('auto_restore') == '1'
     if should_restore:
         if request.form.get('confirm_restore') != 'RESTORE':
@@ -440,6 +448,7 @@ def upload_backup():
         if ext == '.json':
             ok, msg = _restore_from_json(save_path)
             if ok:
+                record_audit_event('RESTORE', 'Database', changes={'filename': save_name, 'format': 'json'})
                 flash(f'Backup uploaded and restored successfully: {save_name}', 'success')
             else:
                 flash(f'Backup uploaded, but restore failed: {msg}', 'danger')
@@ -447,6 +456,7 @@ def upload_backup():
             db_path = os.path.join(os.path.dirname(os.path.abspath(current_app.root_path)), 'instance', 'institute.db')
             ok, restore_error = restore_sqlite(save_path, db_path)
             if ok:
+                record_audit_event('RESTORE', 'Database', changes={'filename': save_name, 'format': 'sqlite'})
                 flash(f'Backup uploaded and restored successfully: {save_name}', 'success')
             else:
                 flash(f'Backup uploaded, but restore failed: {restore_error}', 'danger')

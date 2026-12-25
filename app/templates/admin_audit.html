@@ -6,31 +6,45 @@
     </div>
     <div class="text-end">
       <span class="badge badge-custom py-2 px-3" style="background:rgba(27, 110, 243,0.15);color:#fff;border:1px solid rgba(27, 110, 243,0.3);">{{ total }} entries</span>
-      <a class="btn btn-sm btn-outline-light ms-2" href="{{ url_for('admin.export_audit_log', entity=entity_filter, action=action_filter) }}"><i class="bi bi-download me-1"></i>Export CSV</a>
+      <a class="btn btn-sm btn-outline-light ms-2" href="{{ url_for('admin.export_audit_log', entity=entity_filter, action=action_filter, username=username_filter, search=search_filter, from_date=from_date_filter, to_date=to_date_filter) }}"><i class="bi bi-download me-1"></i>Export CSV</a>
     </div>
   </div>
 
   <div class="workflow-filter-panel glass-card p-3 mb-4">
     <form method="GET" class="row g-2 align-items-end" data-active-filter-chips>
-      <div class="col-md-4">
+      <div class="col-md-2">
         <label class="small text-white-50 mb-1">Entity Type</label>
         <select name="entity" class="form-select" onchange="this.form.submit()">
           <option value="">All Entities</option>
           {% for et in entity_types %}<option value="{{ et }}" {{ 'selected' if entity_filter==et }}>{{ label(et) }}</option>{% endfor %}
         </select>
       </div>
-      <div class="col-md-3">
+      <div class="col-md-2">
         <label class="small text-white-50 mb-1">Action</label>
         <select name="action" class="form-select" onchange="this.form.submit()">
           <option value="">All Actions</option>
-          <option value="INSERT" {{ 'selected' if action_filter=='INSERT' }}>Create</option>
-          <option value="UPDATE" {{ 'selected' if action_filter=='UPDATE' }}>Update</option>
-          <option value="DELETE" {{ 'selected' if action_filter=='DELETE' }}>Delete</option>
+          {% for action in action_types %}<option value="{{ action }}" {{ 'selected' if action_filter==action }}>{{ 'Create' if action=='INSERT' else action }}</option>{% endfor %}
         </select>
       </div>
-      <div class="col-md-3">
-        <label class="small text-white-50 mb-1">&nbsp;</label>
-        <a href="{{ url_for('admin.audit_log') }}" class="btn btn-outline-secondary w-100"><i class="bi bi-x-circle me-1"></i>Clear Filters</a>
+      <div class="col-md-2">
+        <label class="small text-white-50 mb-1">User</label>
+        <input type="search" name="username" value="{{ username_filter }}" class="form-control" placeholder="Username">
+      </div>
+      <div class="col-md-2">
+        <label class="small text-white-50 mb-1">Search details</label>
+        <input type="search" name="search" value="{{ search_filter }}" class="form-control" placeholder="Entity, ID, or changes">
+      </div>
+      <div class="col-md-1">
+        <label class="small text-white-50 mb-1">From</label>
+        <input type="date" name="from_date" value="{{ from_date_filter }}" class="form-control">
+      </div>
+      <div class="col-md-1">
+        <label class="small text-white-50 mb-1">To</label>
+        <input type="date" name="to_date" value="{{ to_date_filter }}" class="form-control">
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-fill"><i class="bi bi-search me-1"></i>Filter</button>
+        <a href="{{ url_for('admin.audit_log') }}" class="btn btn-outline-secondary flex-fill"><i class="bi bi-x-circle me-1"></i>Clear</a>
       </div>
     </form>
   </div>
@@ -79,8 +93,8 @@
     <small class="text-white-50">Showing page {{ page }} of {{ ((total - 1) // per_page) + 1 }}</small>
     <nav>
       <ul class="pagination pagination-sm mb-0">
-        {% if page > 1 %}<li class="page-item"><a class="page-link" href="?page={{ page - 1 }}{% if entity_filter %}&entity={{ entity_filter }}{% endif %}{% if action_filter %}&action={{ action_filter }}{% endif %}">Previous</a></li>{% endif %}
-        {% if page * per_page < total %}<li class="page-item"><a class="page-link" href="?page={{ page + 1 }}{% if entity_filter %}&entity={{ entity_filter }}{% endif %}{% if action_filter %}&action={{ action_filter }}{% endif %}">Next</a></li>{% endif %}
+        {% if page > 1 %}<li class="page-item"><a class="page-link" href="{{ url_for('admin.audit_log', page=page - 1, entity=entity_filter, action=action_filter, username=username_filter, search=search_filter, from_date=from_date_filter, to_date=to_date_filter) }}">Previous</a></li>{% endif %}
+        {% if page * per_page < total %}<li class="page-item"><a class="page-link" href="{{ url_for('admin.audit_log', page=page + 1, entity=entity_filter, action=action_filter, username=username_filter, search=search_filter, from_date=from_date_filter, to_date=to_date_filter) }}">Next</a></li>{% endif %}
       </ul>
     </nav>
   </div>

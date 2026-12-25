@@ -153,10 +153,10 @@ Scroll down to "Environment Variables" section and add these:
 | Key | Value |
 |-----|-------|
 | `SECRET_KEY` | `your-secret-key-here-change-this-to-something-random` |
-| `CRON_SECRET` | `your-cron-secret-here-change-this-to-something-random` |
+| `CRON_SECRET` | A unique random secret; replace the placeholder before deploying |
 | `FLASK_ENV` | `production` |
 
-**Important:** Use the same secret keys you put in your `.env` file earlier.
+**Important:** Use the same secret keys you put in your `.env` file earlier. Scheduled notification endpoints fail closed when `CRON_SECRET` is missing or still set to a sample placeholder. Send it in the `X-Cron-Secret` header (or an `Authorization: Bearer ...` header) so it does not appear in URL logs.
 
 ### 4.3 Add a PostgreSQL Database (Free Tier)
 

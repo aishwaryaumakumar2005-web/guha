@@ -11,6 +11,8 @@ from app.extensions import db
 from app.models import User, Course, Student, Tutor, Enquiry, FeeRecord, Attendance, SystemSetting, ExpenseCategory, Expense, Exam, ExamScore, ExamAssignment, AuditLog, Task, OwnerFunding
 from app.helpers import admin_required, get_backup_dir
 from app.services.backup_service import dump_postgres as _dump_postgres, restore_json as _restore_from_json, restore_sqlite
+from app.services.audit_service import record_audit_event
+from sqlalchemy import String, cast, or_
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -19,14 +21,7 @@ def ist_now():
 
 def _audit_admin_action(action, entity_type='System', entity_id=None, changes=None):
     """Best-effort audit record for privileged console actions."""
-    try:
-        db.session.add(AuditLog(user_id=current_user.id, username=current_user.username,
-                                action=action[:10], entity_type=entity_type,
-                                entity_id=entity_id,
-                                changes=json.dumps(changes or {}, default=str)))
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
+    return record_audit_event(action, entity_type, entity_id, changes)
 
 def _backup_path_is_safe(backup_dir, filename):
     backup_root = os.path.realpath(backup_dir)
@@ -209,6 +204,7 @@ def admin_console():
             return redirect(url_for('admin.admin_console'))
         elif action == 'run_notifications':
             results = current_app.notifier.run_all_checks()
+            record_audit_event('NOTIFY', 'NotificationRun', changes={'channel': 'email', 'results': results})
             parts = []
             if results['attendance_alerts'] > 0:
                 parts.append(f"{results['attendance_alerts']} attendance alert(s)")
@@ -578,6 +574,7 @@ def create_backup():
         backup_name = f'institute_backup_{timestamp}.db'
         backup_path = os.path.join(backup_dir, backup_name)
         shutil.copy2(db_path, backup_path)
+        record_audit_event('BACKUP', 'DatabaseBackup', changes={'filename': backup_name, 'format': 'sqlite'})
         return finish(True, f'Database backup created: {backup_name}')
 
     # Postgres (Render) - pg_dump preferred, JSON dump as fallback
@@ -586,6 +583,7 @@ def create_backup():
     ok, msg = _dump_postgres(backup_path)
     if not ok:
         return finish(False, f'Backup failed: {msg}')
+    record_audit_event('BACKUP', 'DatabaseBackup', changes={'filename': backup_name, 'format': 'json'})
     return finish(True, f'Database backup created: {backup_name}')
 
 
@@ -1012,32 +1010,69 @@ def _audit_entity_label(et):
         'Exam': 'Exam', 'ExamScore': 'Exam Score', 'ExamAssignment': 'Exam Assignment',
         'User': 'User', 'LeaveRequest': 'Leave Request', 'PayrollRecord': 'Payroll Record',
     }
+    labels.update({'Database': 'Database', 'DatabaseBackup': 'Database Backup',
+                   'Organization': 'Organization', 'System': 'System'})
     return labels.get(et, et)
+
+
+def _filtered_audit_query(args):
+    query = AuditLog.query
+    entity_filter = (args.get('entity') or '').strip()
+    action_filter = (args.get('action') or '').strip().upper()
+    username_filter = (args.get('username') or '').strip()[:100]
+    search_filter = (args.get('search') or '').strip()[:200]
+    from_raw = (args.get('from_date') or '').strip()
+    to_raw = (args.get('to_date') or '').strip()
+
+    if entity_filter:
+        query = query.filter(AuditLog.entity_type == entity_filter)
+    if action_filter:
+        query = query.filter(AuditLog.action == action_filter)
+    if username_filter:
+        query = query.filter(AuditLog.username.ilike(f'%{username_filter}%'))
+    if search_filter:
+        term = f'%{search_filter}%'
+        query = query.filter(or_(
+            AuditLog.username.ilike(term),
+            AuditLog.entity_type.ilike(term),
+            cast(AuditLog.entity_id, String).ilike(term),
+            AuditLog.changes.ilike(term),
+        ))
+    try:
+        if from_raw:
+            start = date.fromisoformat(from_raw)
+            query = query.filter(AuditLog.timestamp >= datetime.combine(start, datetime.min.time()))
+    except ValueError:
+        from_raw = ''
+    try:
+        if to_raw:
+            end_exclusive = date.fromisoformat(to_raw) + timedelta(days=1)
+            query = query.filter(AuditLog.timestamp < datetime.combine(end_exclusive, datetime.min.time()))
+    except ValueError:
+        to_raw = ''
+    return query, {
+        'entity_filter': entity_filter, 'action_filter': action_filter,
+        'username_filter': username_filter, 'search_filter': search_filter,
+        'from_date_filter': from_raw, 'to_date_filter': to_raw,
+    }
 
 
 @admin_bp.route('/admin/audit-log')
 @login_required
 @admin_required
 def audit_log():
-    page = request.args.get('page', 1, type=int)
+    page = max(1, request.args.get('page', 1, type=int) or 1)
     per_page = 50
-    entity_filter = request.args.get('entity', '')
-    action_filter = request.args.get('action', '')
-
-    q = AuditLog.query
-    if entity_filter:
-        q = q.filter(AuditLog.entity_type == entity_filter)
-    if action_filter:
-        q = q.filter(AuditLog.action == action_filter)
-
-    total = q.count()
-    logs = q.order_by(AuditLog.timestamp.desc()).offset((page - 1) * per_page).limit(per_page).all()
+    query, filter_values = _filtered_audit_query(request.args)
+    total = query.count()
+    logs = query.order_by(AuditLog.timestamp.desc(), AuditLog.id.desc()).offset((page - 1) * per_page).limit(per_page).all()
 
     entity_types = [r[0] for r in db.session.query(AuditLog.entity_type).distinct().order_by(AuditLog.entity_type).all()]
+    action_types = [r[0] for r in db.session.query(AuditLog.action).distinct().order_by(AuditLog.action).all()]
 
     return render_template('admin_audit.html', logs=logs, page=page, per_page=per_page, total=total,
-                           entity_filter=entity_filter, action_filter=action_filter,
-                           entity_types=entity_types, label=_audit_entity_label)
+                           entity_types=entity_types, action_types=action_types,
+                           label=_audit_entity_label, **filter_values)
 
 @admin_bp.route('/admin/audit-log/export')
 @login_required
@@ -1045,17 +1080,11 @@ def audit_log():
 def export_audit_log():
     import csv
     from io import StringIO
-    entity_filter = request.args.get('entity', '')
-    action_filter = request.args.get('action', '')
-    q = AuditLog.query
-    if entity_filter:
-        q = q.filter(AuditLog.entity_type == entity_filter)
-    if action_filter:
-        q = q.filter(AuditLog.action == action_filter)
+    query, _ = _filtered_audit_query(request.args)
     output = StringIO()
     writer = csv.writer(output)
     writer.writerow(['Timestamp', 'User', 'Action', 'Entity', 'Entity ID', 'Changes'])
-    for log in q.order_by(AuditLog.timestamp.desc()).all():
+    for log in query.order_by(AuditLog.timestamp.desc(), AuditLog.id.desc()).all():
         writer.writerow([log.timestamp.isoformat(), log.username or '', log.action,
                          log.entity_type, log.entity_id or '', log.changes or ''])
     response = current_app.response_class(output.getvalue(), mimetype='text/csv')

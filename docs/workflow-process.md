@@ -775,11 +775,11 @@ START
 ```
   System can be set up to run automatically:
     │
-    ├── /api/cron/notify?key=YOUR_SECRET
+    ├── GET /api/cron/notify (X-Cron-Secret: YOUR_SECRET)
     │   → Runs all notification checks
     │   → Use with Windows Task Scheduler or cron
     │
-    └── /api/cron/whatsapp?key=YOUR_SECRET
+    └── GET /api/cron/whatsapp (X-Cron-Secret: YOUR_SECRET)
         → Runs all WhatsApp batch operations
         → Use with Windows Task Scheduler or cron
 ```
