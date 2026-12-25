@@ -20,9 +20,9 @@ def _make_enquiry(app, **kwargs):
         return enq.id
 
 
-# ---- Bug 1: deleting a course must not delete its leads ----
+# ---- Archived courses retain their lead history ----
 
-def test_course_delete_detaches_instead_of_deleting_enquiries(admin_client, app):
+def test_course_archive_preserves_linked_enquiries(admin_client, app):
     cid = _course_id(app)
     eid = _make_enquiry(app, course_id=cid)
     resp = admin_client.post(f'/courses/delete/{cid}')
@@ -30,10 +30,10 @@ def test_course_delete_detaches_instead_of_deleting_enquiries(admin_client, app)
     with app.app_context():
         enq = Enquiry.query.get(eid)
         assert enq is not None
-        assert enq.course_id is None
+        assert enq.course_id == cid
+        assert Course.query.get(cid).status == 'Archived'
     page = admin_client.get('/enquiries')
     assert page.status_code == 200
-    assert b'Unassigned' in page.data
 
 
 def test_unassigned_enquiry_renders_without_course(admin_client, app):
@@ -175,7 +175,9 @@ def test_enquiry_delete_requires_post(admin_client, app):
     resp = admin_client.post(f'/enquiries/delete/{eid}')
     assert resp.status_code == 302
     with app.app_context():
-        assert Enquiry.query.get(eid) is None
+        enquiry = Enquiry.query.get(eid)
+        assert enquiry is not None
+        assert enquiry.status == 'Archived'
 
 
 # ---- Bug 7: empty-state colspan matches the column count ----
@@ -387,6 +389,6 @@ def test_audit_log_records_enquiry_lifecycle(admin_client, app):
         rows = AuditLog.query.filter_by(entity_type='Enquiry', entity_id=eid).all()
         actions = {r.action for r in rows}
         assert 'UPDATE' in actions
-        assert 'DELETE' in actions
+        assert 'DELETE' not in actions
         notes_change = [r for r in rows if r.changes and 'first call' in r.changes]
         assert notes_change, 'note edit should be captured in audit changes'

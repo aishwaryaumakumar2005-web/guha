@@ -82,9 +82,14 @@ def test_fee_delete_post_audited(admin_client, app):
     resp = admin_client.post(f'/fees/delete/{rid}')
     assert resp.status_code == 302
     with app.app_context():
-        assert FeeRecord.query.get(rid) is None
+        fee = FeeRecord.query.get(rid)
+        assert fee is not None
+        assert fee.status == 'Voided'
+        assert fee.voided_by is not None
+        assert fee.voided_at is not None
+        assert fee.void_reason
         log = AuditLog.query.filter_by(
-            entity_type='FeeRecord', action='DELETE', entity_id=rid).first()
+            entity_type='FeeRecord', action='UPDATE', entity_id=rid).first()
         assert log is not None
 
 

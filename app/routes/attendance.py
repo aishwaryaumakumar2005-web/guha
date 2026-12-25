@@ -71,9 +71,13 @@ def _active_student_ids_for_tutor(tutor):
     course_ids = [c.id for c in tutor.courses if (c.status or 'Active') != 'Archived']
     if not course_ids:
         return set()
-    rows = db.session.query(student_courses.c.student_id).filter(
+    rows = db.session.query(student_courses.c.student_id).join(
+        Student, Student.id == student_courses.c.student_id
+    ).filter(
         student_courses.c.course_id.in_(course_ids),
-        db.or_(student_courses.c.status == 'Enrolled', student_courses.c.status.is_(None))
+        db.or_(student_courses.c.status.is_(None),
+               student_courses.c.status.notin_(('Dropped', 'Completed'))),
+        Student.status == 'Active',
     ).distinct().all()
     return {row[0] for row in rows}
 
@@ -181,16 +185,7 @@ def api_tutor_attendance_mark(tutor_id):
     status = data.get('status', DEFAULT_STATUS)
     if status not in ATTENDANCE_STATUSES:
         return jsonify({"error": "Invalid attendance status."}), 400
-    course_ids = [c.id for c in tutor.courses if (c.status or 'Active') != 'Archived']
-    allowed_student_ids = db.session.query(student_courses.c.student_id).join(
-        Student, Student.id == student_courses.c.student_id
-    ).filter(
-        student_courses.c.course_id.in_(course_ids),
-        db.or_(student_courses.c.status.is_(None),
-               student_courses.c.status.notin_(('Dropped', 'Completed'))),
-        Student.status == 'Active',
-    ).distinct().all()
-    allowed_ids_set = {sid[0] for sid in allowed_student_ids}
+    allowed_ids_set = _active_student_ids_for_tutor(tutor)
     if person_id not in allowed_ids_set:
         return jsonify({"error": "Student not assigned to this tutor's courses."}), 403
     today = _local_today()
@@ -245,12 +240,7 @@ def api_attendance_mark():
         if person_type == 'tutor' and person_id != tutor.id:
             return jsonify({"error": "Staff can only mark their own attendance."}), 403
         if person_type == 'student':
-            course_ids = [c.id for c in tutor.courses if (c.status or 'Active') != 'Archived']
-            allowed = db.session.query(student_courses.c.student_id).filter(
-                student_courses.c.course_id.in_(course_ids),
-                db.or_(student_courses.c.status == 'Enrolled', student_courses.c.status.is_(None))
-            ).distinct().all()
-            if person_id not in {sid[0] for sid in allowed}:
+            if person_id not in _active_student_ids_for_tutor(tutor):
                 return jsonify({"error": "Student not assigned to your courses."}), 403
     elif not _is_attendance_admin():
         return jsonify({"error": "This account is not authorized to mark attendance."}), 403
@@ -313,11 +303,7 @@ def api_attendance_bulk_mark():
             return jsonify({'error': 'No tutor profile found for your account.'}), 403
     allowed_student_ids = set()
     if tutor:
-        course_ids = [c.id for c in tutor.courses if (c.status or 'Active') != 'Archived']
-        allowed_student_ids = {row[0] for row in db.session.query(student_courses.c.student_id).filter(
-            student_courses.c.course_id.in_(course_ids),
-            db.or_(student_courses.c.status == 'Enrolled', student_courses.c.status.is_(None))
-        ).distinct().all()}
+        allowed_student_ids = _active_student_ids_for_tutor(tutor)
 
     changed = 0
     overwritten = 0

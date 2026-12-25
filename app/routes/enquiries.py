@@ -191,6 +191,12 @@ def convert(id):
     enquiry = Enquiry.query.get_or_404(id)
     email = (enquiry.email or '').strip().casefold()
     phone = (enquiry.phone or '').strip()
+    if enquiry.status == 'Archived':
+        message = 'Archived enquiries cannot be converted. Restore the lead to an active stage first.'
+        if is_ajax_request():
+            return jsonify({"success": False, "message": message}), 409
+        flash(message, "warning")
+        return redirect(url_for('enquiries.list'))
     if enquiry.status == 'Converted':
         message = "This lead has already been converted to a student."
         if is_ajax_request():
