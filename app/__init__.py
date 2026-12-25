@@ -299,6 +299,16 @@ def create_app(config_object=None):
         except Exception as e:
             db.session.rollback()
             print(f"Payroll table setup skipped: {e}", flush=True)
+        # Google Sync is an additive integration. Ensure its two dedicated
+        # tables exist even when production runs with AUTO_MIGRATE disabled;
+        # otherwise opening the page fails on its first connection query.
+        try:
+            from .models import GoogleSyncConnection, GoogleSyncRow
+            GoogleSyncConnection.__table__.create(bind=db.engine, checkfirst=True)
+            GoogleSyncRow.__table__.create(bind=db.engine, checkfirst=True)
+        except Exception as e:
+            db.session.rollback()
+            print(f"Google Sync table setup skipped: {e}", flush=True)
         # Run schema creation and migrations only for local sqlite or when explicitly enabled
         auto_migrate = app.config['SQLALCHEMY_DATABASE_URI'].startswith('sqlite') or os.environ.get('AUTO_MIGRATE', '').lower() in ('1', 'true', 'yes')
         if auto_migrate:
